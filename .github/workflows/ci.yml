@@ -19,8 +19,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Typecheck
+      - name: Typecheck (site)
         run: npx tsc --noEmit
+      - name: Typecheck (functions)
+        run: npx tsc -p functions --noEmit
       - name: Unit tests
         run: npm test
       - name: Build
