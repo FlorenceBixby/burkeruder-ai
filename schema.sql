@@ -63,3 +63,11 @@ CREATE TABLE IF NOT EXISTS reunion_rsvps (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Hard spend caps: one row per service per day ("d:YYYY-MM-DD") and per month ("m:YYYY-MM").
+CREATE TABLE IF NOT EXISTS spend_counters (
+  service TEXT NOT NULL,
+  period TEXT NOT NULL,
+  count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (service, period)
+);

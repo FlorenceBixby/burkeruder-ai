@@ -1,6 +1,9 @@
+import { CAP_MESSAGE, reserveSpend } from "../_shared/spend";
+
 interface Env {
   ANTHROPIC_API_KEY: string;
   DB: D1Database;
+  [cap: string]: unknown;
 }
 
 const CORS = {
@@ -40,6 +43,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!bio?.trim()) {
     return Response.json({ error: "No bio provided." }, { status: 400, headers: CORS });
   }
+  if (bio.length > 1000) {
+    return Response.json({ error: "Please keep your bio under 1000 characters." }, { status: 400, headers: CORS });
+  }
+
+  // Hard spend cap (Anthropic): refuse before any paid call is made. Fails closed.
+  const spend = await reserveSpend(env.DB, "anthropic", env as Record<string, unknown>);
+  if (!spend.ok) return Response.json({ error: CAP_MESSAGE }, { status: 503, headers: CORS });
 
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
