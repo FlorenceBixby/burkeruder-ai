@@ -1,0 +1,23 @@
+import { escapeHtml } from "./html.ts";
+
+// Standalone confirmation page for the approve/reject links. `title` and `message`
+// may contain submitted text (an applicant's name), so both are escaped here.
+export function renderActionPage(title: string, message: string, color: string): Response {
+  const t = escapeHtml(title);
+  const m = escapeHtml(message);
+  const c = /^#[0-9a-fA-F]{3,8}$/.test(color) ? color : "#888";
+  return new Response(
+    `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>${t} — Team Zissou</title>
+    <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Georgia,serif;background:#F5F0E8;color:#1a1a1a;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}</style>
+    </head><body>
+    <div style="max-width:480px;text-align:center;padding:48px 40px;background:#fff;border:2px solid #ddd;position:relative;">
+      <div style="position:absolute;top:0;left:0;right:0;height:4px;background:${c}"></div>
+      <div style="font-family:'Courier New',monospace;font-size:10px;letter-spacing:3px;color:#888;text-transform:uppercase;margin-bottom:24px;">TEAM ZISSOU</div>
+      <h1 style="font-style:italic;font-size:1.8rem;margin-bottom:16px;color:${c}">${t}</h1>
+      <p style="font-family:'Courier New',monospace;font-size:0.8rem;color:#555;line-height:1.8;">${m}</p>
+      <a href="https://burkeruder.ai/crew" style="display:inline-block;margin-top:32px;padding:10px 24px;border:2px solid #ddd;font-family:'Courier New',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#555;text-decoration:none;">View the Manifest</a>
+    </div>
+    </body></html>`,
+    { headers: { "Content-Type": "text/html;charset=utf-8", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" } }
+  );
+}
