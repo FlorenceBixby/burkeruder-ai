@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck (site)
+        run: npx tsc --noEmit
+      - name: Typecheck (functions)
+        run: npx tsc -p functions --noEmit
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      # Lint has existing errors (tracked as debt); report them without blocking.
+      - name: Lint (non-blocking)
+        run: npm run lint
+        continue-on-error: true
