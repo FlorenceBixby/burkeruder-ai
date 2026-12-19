@@ -38,7 +38,9 @@ export function buildApplicantEmail(i: ApplicantEmailInput): { subject: string; 
 
   return {
     subject: `New crew application: ${headerSafe(i.name)}`,
-    text: `${i.name} wants to join as ${i.role}.\n\n${i.bio || ""}\n\nApprove: ${i.approveUrl}\nReject: ${i.rejectUrl}`,
+    // The mailer assembles raw MIME with a guessable boundary, so submitted text must not
+    // be able to start a new line (and with it a fake MIME part) in the plain-text body.
+    text: `${headerSafe(i.name)} wants to join as ${headerSafe(i.role)}.\n\n${headerSafe(i.bio)}\n\nApprove: ${i.approveUrl}\nReject: ${i.rejectUrl}`,
     html,
   };
 }

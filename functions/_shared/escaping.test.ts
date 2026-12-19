@@ -66,3 +66,23 @@ test("action page ignores a non-hex colour", async () => {
   const body = await renderActionPage("t", "m", 'red;"><script>').text();
   assert.ok(!body.includes("<script>"));
 });
+
+test("applicant email: plain-text part cannot start a new MIME part", () => {
+  const evil = "hi\r\n------CFBoundary123\r\nContent-Type: text/html\r\n\r\n<b>fake</b>";
+  const mail = buildApplicantEmail({
+    name: evil, role: evil, bio: evil,
+    approveUrl: "https://burkeruder.ai/a", rejectUrl: "https://burkeruder.ai/b",
+  });
+  const userLines = mail.text.split("\n");
+  assert.ok(!mail.text.includes("\r"));
+  assert.ok(!userLines.some((l) => l.startsWith("--")), "a submitted line begins with a MIME boundary marker");
+  assert.ok(!userLines.some((l) => l.toLowerCase().startsWith("content-type:")));
+});
+
+test("applicant email: escaped text is actually present (no over-stripping)", () => {
+  const mail = buildApplicantEmail({
+    name: "A & B <C>", role: "r", approveUrl: "https://burkeruder.ai/a?x=1&y=2", rejectUrl: "https://burkeruder.ai/b",
+  });
+  assert.ok(mail.html.includes("A &amp; B &lt;C&gt;"));
+  assert.ok(mail.html.includes("x=1&amp;y=2"));
+});
