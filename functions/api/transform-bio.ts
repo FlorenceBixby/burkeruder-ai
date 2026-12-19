@@ -3,7 +3,10 @@ import { CAP_MESSAGE, reserveSpend } from "../_shared/spend";
 interface Env {
   ANTHROPIC_API_KEY: string;
   DB: D1Database;
-  [cap: string]: unknown;
+  CAP_FAL_DAILY?: string | number;
+  CAP_FAL_MONTHLY?: string | number;
+  CAP_ANTHROPIC_DAILY?: string | number;
+  CAP_ANTHROPIC_MONTHLY?: string | number;
 }
 
 const CORS = {
@@ -48,7 +51,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   // Hard spend cap (Anthropic): refuse before any paid call is made. Fails closed.
-  const spend = await reserveSpend(env.DB, "anthropic", env as Record<string, unknown>);
+  const spend = await reserveSpend(env.DB, "anthropic", env);
   if (!spend.ok) return Response.json({ error: CAP_MESSAGE }, { status: 503, headers: CORS });
 
   const res = await fetch("https://api.anthropic.com/v1/messages", {

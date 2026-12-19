@@ -10,6 +10,7 @@ export interface Cap {
 }
 
 // Defaults chosen so the worst case stays small even at a generous per-call price:
+//   (the per-call prices below are ASSUMPTIONS; check fal/Anthropic billing and adjust)
 //   fal PuLID  <= ~$0.10/call  -> 40/day, 400/month  => <= ~$40/month
 //   Haiku bio  <= ~$0.002/call -> 300/day, 3000/month => <= ~$6/month
 // Override with Pages env vars CAP_FAL_DAILY, CAP_FAL_MONTHLY, CAP_ANTHROPIC_DAILY, CAP_ANTHROPIC_MONTHLY.
@@ -20,11 +21,12 @@ export const DEFAULT_CAPS: Record<Service, Cap> = {
 
 export const ALERT_FRACTION = 0.8;
 
-export function capsFor(service: Service, env: Record<string, unknown> = {}): Cap {
+export function capsFor(service: Service, env: object = {}): Cap {
   const key = service.toUpperCase();
   const pick = (suffix: "DAILY" | "MONTHLY", fallback: number) => {
-    const n = Number(env[`CAP_${key}_${suffix}`]);
-    return Number.isInteger(n) && n > 0 ? n : fallback;
+    const n = Number((env as Record<string, unknown>)[`CAP_${key}_${suffix}`]);
+    // Ignore junk, zero, and anything above 10x the default (a typo must not disable the cap).
+    return Number.isInteger(n) && n > 0 && n <= fallback * 10 ? n : fallback;
   };
   return { daily: pick("DAILY", DEFAULT_CAPS[service].daily), monthly: pick("MONTHLY", DEFAULT_CAPS[service].monthly) };
 }
@@ -57,7 +59,7 @@ export type Reservation = { ok: true } | { ok: false; reason: "daily" | "monthly
 export async function reserveSpend(
   db: D1Database,
   service: Service,
-  env: Record<string, unknown> = {},
+  env: object = {},
   now: Date = new Date()
 ): Promise<Reservation> {
   const cap = capsFor(service, env);
@@ -92,7 +94,7 @@ export interface SpendAlert {
 }
 
 // Which counters are at or above 80% of their cap right now (pure; used by the digest).
-export function evaluateSpend(rows: UsageRow[], env: Record<string, unknown> = {}, now: Date = new Date()): SpendAlert[] {
+export function evaluateSpend(rows: UsageRow[], env: object = {}, now: Date = new Date()): SpendAlert[] {
   const out: SpendAlert[] = [];
   for (const service of ["fal", "anthropic"] as Service[]) {
     const cap = capsFor(service, env);

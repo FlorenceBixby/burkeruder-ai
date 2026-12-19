@@ -58,6 +58,8 @@ test("caps: defaults, valid overrides, junk overrides ignored", () => {
   assert.deepEqual(capsFor("fal", { CAP_FAL_DAILY: "7", CAP_FAL_MONTHLY: 70 }), { daily: 7, monthly: 70 });
   assert.deepEqual(capsFor("fal", { CAP_FAL_DAILY: "abc", CAP_FAL_MONTHLY: -5 }), DEFAULT_CAPS.fal);
   assert.deepEqual(capsFor("fal", { CAP_FAL_DAILY: 0 }), DEFAULT_CAPS.fal, "zero is not a way to disable the cap");
+  assert.deepEqual(capsFor("fal", { CAP_FAL_DAILY: "1e300", CAP_FAL_MONTHLY: 4001 }), DEFAULT_CAPS.fal, "absurd overrides ignored");
+  assert.deepEqual(capsFor("fal", { CAP_FAL_DAILY: 400 }), { daily: 400, monthly: 400 }, "10x default allowed");
 });
 
 test("evaluateSpend flags 80% as warn and 100% as full, nothing below", () => {
