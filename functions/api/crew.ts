@@ -1,4 +1,5 @@
 import { PUBLIC_CREW_SELECT, toPublicCrew } from "../_shared/crew-public";
+import { buildApplicantEmail } from "../_shared/crew-email";
 
 const BLOCKLIST = [
   "fuck","shit","ass","asshole","bitch","cunt","cock","dick","pussy","bastard",
@@ -144,33 +145,14 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       ]);
       const approveUrl = `${base}/api/crew-action?t=${approveToken}`;
       const rejectUrl  = `${base}/api/crew-action?t=${rejectToken}`;
-      const photoHtml  = photo_key
-        ? `<img src="${photo_key.startsWith("http") ? photo_key : `${base}/api/photos/${photo_key.replace("crew/", "")}`}" style="width:120px;height:120px;object-fit:cover;display:block;margin-bottom:16px;" />`
-        : "";
+      const photoSrc = photo_key
+        ? (photo_key.startsWith("http") ? photo_key : `${base}/api/photos/${photo_key.replace("crew/", "")}`)
+        : null;
+      const mail = buildApplicantEmail({ name, role, bio, email, twitter, photoSrc, approveUrl, rejectUrl });
       await env.MAILER.fetch("https://burkeruder-mailer.burkeruder.workers.dev/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          to: "burke.ruder@gmail.com",
-          toName: "Burke",
-          subject: `New crew application: ${name}`,
-          text: `${name} wants to join as ${role}.\n\n${bio || ""}\n\nApprove: ${approveUrl}\nReject: ${rejectUrl}`,
-          html: `
-            <div style="font-family:Georgia,serif;max-width:560px;margin:0 auto;padding:32px;background:#F5F0E8;color:#1a1a1a;">
-              <div style="font-family:'Courier New',monospace;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#888;margin-bottom:24px;">TEAM ZISSOU — NEW RECRUIT</div>
-              ${photoHtml}
-              <h2 style="font-style:italic;margin:0 0 4px;">${name}</h2>
-              <div style="font-family:'Courier New',monospace;font-size:11px;color:#C0392B;letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;">${role}</div>
-              ${bio ? `<p style="font-family:'Courier New',monospace;font-size:13px;color:#555;line-height:1.7;margin-bottom:20px;">${bio}</p>` : ""}
-              ${email ? `<div style="font-family:'Courier New',monospace;font-size:11px;color:#888;margin-bottom:4px;">${email}</div>` : ""}
-              ${twitter ? `<div style="font-family:'Courier New',monospace;font-size:11px;color:#888;margin-bottom:20px;">${twitter}</div>` : ""}
-              <div style="display:flex;gap:12px;margin-top:24px;">
-                <a href="${approveUrl}" style="display:inline-block;padding:12px 28px;background:#2d6a4f;color:#F5F0E8;font-family:'Courier New',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;text-decoration:none;">✓ APPROVE</a>
-                <a href="${rejectUrl}" style="display:inline-block;padding:12px 28px;background:#6a2d2d;color:#F5F0E8;font-family:'Courier New',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;text-decoration:none;">✕ REJECT</a>
-              </div>
-            </div>
-          `,
-        }),
+        body: JSON.stringify({ to: "burke.ruder@gmail.com", toName: "Burke", ...mail }),
       });
     } catch (_) { /* don't fail the submission if email errors */ }
 

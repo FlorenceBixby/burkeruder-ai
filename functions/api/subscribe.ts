@@ -1,3 +1,5 @@
+import { escapeHtml, headerSafe } from "../_shared/html";
+
 interface Env {
   DB: D1Database;
   MAILER: Fetcher;
@@ -14,7 +16,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
 
   const body = await request.json() as { name?: string; email?: string };
-  const name = body.name?.trim();
+  const name = body.name ? headerSafe(body.name).slice(0, 100) : undefined;
   const email = body.email?.trim().toLowerCase();
 
   if (!name || !email) {
@@ -52,7 +54,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
     Official Dispatch — Belafonte Command
   </div>
   <h1 style="font-family:Georgia,serif;font-style:italic;font-size:28px;margin:0 0 16px;color:#F5F0E8;">
-    Welcome aboard, ${name}.
+    Welcome aboard, ${escapeHtml(name)}.
   </h1>
   <p style="line-height:1.8;color:#aaa;font-size:14px;margin-bottom:32px;">
     You've requested a berth on The Belafonte Dispatch — our monthly communiqué of new expeditions,
