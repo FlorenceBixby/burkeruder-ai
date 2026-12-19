@@ -22,3 +22,18 @@ test("toPublicCrew strips email and unknown fields even if the row has them", ()
   assert.ok(!("email" in out));
   assert.ok(!Object.values(out).includes(row.email));
 });
+
+// Guard the handler itself: the public GET branch must query via the whitelist
+// and must never mention `email`.
+import { readFileSync } from "node:fs";
+
+test("crew.ts public GET branch uses the whitelist and never names email", () => {
+  const src = readFileSync(new URL("../api/crew.ts", import.meta.url), "utf8");
+  const start = src.indexOf('request.method === "GET"');
+  const end = src.indexOf('request.method === "POST"');
+  assert.ok(start > 0 && end > start, "could not locate GET branch");
+  const getBranch = src.slice(start, end);
+  assert.ok(getBranch.includes("PUBLIC_CREW_SELECT"));
+  assert.ok(getBranch.includes("toPublicCrew"));
+  assert.ok(!/\bemail\b/i.test(getBranch));
+});
