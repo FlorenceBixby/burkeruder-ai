@@ -1,9 +1,14 @@
+import { CAP_MESSAGE, reserveSpend } from "../_shared/spend";
 import { IMAGE_MIME, MAX_PHOTO_BYTES, isFalMediaUrl, newPhotoKey, readCapped, sniffImage } from "../_shared/photo";
 
 interface Env {
   FAL_KEY: string;
   DB: D1Database;
   PHOTOS: R2Bucket;
+  CAP_FAL_DAILY?: string | number;
+  CAP_FAL_MONTHLY?: string | number;
+  CAP_ANTHROPIC_DAILY?: string | number;
+  CAP_ANTHROPIC_MONTHLY?: string | number;
 }
 
 const PROMPT =
@@ -43,6 +48,10 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     const formData = await ctx.request.formData();
     const file = formData.get("photo") as File | null;
     if (!file) return Response.json({ error: "No photo provided" }, { status: 400 });
+
+    // Hard spend cap (fal.ai): refuse before any paid call is made. Fails closed.
+    const spend = await reserveSpend(ctx.env.DB, "fal", ctx.env);
+    if (!spend.ok) return Response.json({ error: CAP_MESSAGE }, { status: 503 });
 
     const initRes = await fetch("https://rest.alpha.fal.ai/storage/upload/initiate", {
       method: "POST",
