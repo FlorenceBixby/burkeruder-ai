@@ -75,3 +75,28 @@ export function servingContentType(stored: string | undefined): string {
 export function isServableKey(key: string): boolean {
   return EXISTING_KEY.test(key);
 }
+
+// Read a response body but give up (null) as soon as it exceeds maxBytes, so a hostile
+// or broken upstream can't make us buffer an unbounded amount of memory.
+export async function readCapped(body: ReadableStream<Uint8Array>, maxBytes: number): Promise<Uint8Array | null> {
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) {
+    out.set(c, off);
+    off += c.length;
+  }
+  return out;
+}

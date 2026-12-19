@@ -1,4 +1,4 @@
-import { IMAGE_MIME, MAX_PHOTO_BYTES, isFalMediaUrl, newPhotoKey, sniffImage } from "../_shared/photo";
+import { IMAGE_MIME, MAX_PHOTO_BYTES, isFalMediaUrl, newPhotoKey, readCapped, sniffImage } from "../_shared/photo";
 
 interface Env {
   FAL_KEY: string;
@@ -97,12 +97,12 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       console.error("uniform: unexpected image host from fal");
       return Response.json({ error: "We couldn't save your uniform photo. Please use your original photo instead." }, { status: 502 });
     }
-    const imgRes = await fetch(imageUrl);
-    if (!imgRes.ok) return Response.json({ error: "We couldn't save your uniform photo. Please try again." }, { status: 502 });
-    const declared = Number(imgRes.headers.get("content-length") || 0);
-    if (declared > MAX_PHOTO_BYTES * 2) return Response.json({ error: "Generated image was too large. Please try again." }, { status: 502 });
-    const outBytes = new Uint8Array(await imgRes.arrayBuffer());
-    const kind = outBytes.length <= MAX_PHOTO_BYTES * 2 ? sniffImage(outBytes) : null;
+    // No redirects (a fal host must not bounce us elsewhere) and a hard cap on bytes read.
+    const imgRes = await fetch(imageUrl, { redirect: "error" });
+    if (!imgRes.ok || !imgRes.body) return Response.json({ error: "We couldn't save your uniform photo. Please try again." }, { status: 502 });
+    const outBytes = await readCapped(imgRes.body, MAX_PHOTO_BYTES * 2);
+    if (!outBytes) return Response.json({ error: "Generated image was too large. Please try again." }, { status: 502 });
+    const kind = sniffImage(outBytes);
     if (!kind) return Response.json({ error: "We couldn't save your uniform photo. Please try again." }, { status: 502 });
     const key = newPhotoKey(kind);
     await ctx.env.PHOTOS.put(key, outBytes, { httpMetadata: { contentType: IMAGE_MIME[kind] } });

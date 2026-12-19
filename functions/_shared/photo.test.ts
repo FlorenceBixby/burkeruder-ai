@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { sniffImage, ownPhotoKey, isFalMediaUrl, publicPhotoKey, servingContentType, isServableKey } from "./photo.ts";
+import { readCapped, sniffImage, ownPhotoKey, isFalMediaUrl, publicPhotoKey, servingContentType, isServableKey } from "./photo.ts";
 import { toPublicCrew } from "./crew-public.ts";
 
 const U = "123e4567-e89b-12d3-a456-426614174000";
@@ -85,4 +85,25 @@ test("crew.ts never stores a client-supplied URL", () => {
   assert.ok(src.includes("PHOTOS.head("));
   assert.ok(src.includes("sniffImage("));
   assert.ok(!/file\.name\.split/.test(src), "extension must not come from the client file name");
+});
+
+function streamOf(...parts: number[][]) {
+  return new ReadableStream<Uint8Array>({
+    start(c) {
+      for (const p of parts) c.enqueue(Uint8Array.from(p));
+      c.close();
+    },
+  });
+}
+
+test("readCapped returns the bytes when under the cap and null once over it", async () => {
+  assert.deepEqual(Array.from((await readCapped(streamOf([1, 2], [3]), 10))!), [1, 2, 3]);
+  assert.equal(await readCapped(streamOf([1, 2, 3], [4, 5, 6]), 5), null);
+  assert.deepEqual(Array.from((await readCapped(streamOf([1, 2, 3]), 3))!), [1, 2, 3]);
+});
+
+test("uniform.ts fetches fal output without following redirects", () => {
+  const src = readFileSync(new URL("../api/uniform.ts", import.meta.url), "utf8");
+  assert.ok(/fetch\(imageUrl,\s*\{\s*redirect:\s*"error"/.test(src));
+  assert.ok(src.includes("readCapped("));
 });
