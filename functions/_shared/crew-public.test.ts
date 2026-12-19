@@ -19,5 +19,6 @@ test("toPublicCrew strips email and unknown fields even if the row has them", ()
   };
   const out = toPublicCrew(row);
   assert.deepEqual(Object.keys(out).sort(), ["bio", "id", "name", "position", "role"]);
-  assert.equal(JSON.stringify(out).includes("example.com"), false);
+  assert.ok(!("email" in out));
+  assert.ok(!Object.values(out).includes(row.email));
 });
