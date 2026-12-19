@@ -17,7 +17,6 @@ interface CrewMember {
   linkedin: string | null;
   discord: string | null;
   instagram: string | null;
-  email: string | null;
   position: number | null;
   created_at: string;
 }
@@ -28,7 +27,6 @@ const SOCIAL_ICONS: { key: keyof CrewMember; icon: string; href: (v: string) => 
   { key: "linkedin",  icon: "in", href: (v) => v.startsWith("http") ? v : `https://linkedin.com/in/${v}` },
   { key: "discord",   icon: "◈",  href: (v) => `https://discord.com/users/${v}` },
   { key: "instagram", icon: "◻",  href: (v) => `https://instagram.com/${v.replace(/^@/, "")}` },
-  { key: "email",     icon: "✉",  href: (v) => `mailto:${v}` },
 ];
 
 const ROLES_DISPLAY: Record<string, string> = {
@@ -188,7 +186,7 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
                 <a
                   key={s.key}
                   href={s.href(val)}
-                  target={s.key === "email" ? undefined : "_blank"}
+                  target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
                   title={val}
