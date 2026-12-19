@@ -1,3 +1,4 @@
+import { approveCrewMember } from "../_shared/crew-action-core";
 interface Env { DB: D1Database; ADMIN_TOKEN: string; }
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
@@ -55,10 +56,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     if (section === "crew") {
       const { id, action } = body;
       if (action === "approve") {
-        // Set position = count of already-approved + 1
-        const count = await env.DB.prepare("SELECT COUNT(*) as c FROM crew WHERE approved = 1").first<{ c: number }>();
-        const position = (count?.c ?? 0) + 1;
-        await env.DB.prepare("UPDATE crew SET approved = 1, position = ? WHERE id = ?").bind(position, id).run();
+        const position = await approveCrewMember(env.DB, id as string);
         return Response.json({ success: true, message: "Crew member approved.", position }, { headers: CORS });
       }
       if (action === "reject" || action === "remove") {
