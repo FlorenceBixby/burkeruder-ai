@@ -1,5 +1,6 @@
 import { PUBLIC_CREW_SELECT, toPublicCrew } from "../_shared/crew-public";
 import { buildApplicantEmail } from "../_shared/crew-email";
+import { IMAGE_MIME, MAX_PHOTO_BYTES, newPhotoKey, ownPhotoKey, sniffImage } from "../_shared/photo";
 
 const BLOCKLIST = [
   "fuck","shit","ass","asshole","bitch","cunt","cock","dick","pussy","bastard",
@@ -83,24 +84,33 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       instagram = (form.get("instagram") as string)?.trim();
       email     = (form.get("email") as string)?.trim();
 
-      // Prefer AI-generated uniform URL over raw file upload
-      const uniformUrl = form.get("uniform_url") as string | null;
-      if (uniformUrl) {
-        photo_key = uniformUrl; // store external URL directly
+      // A generated uniform arrives as a reference to an object already stored in OUR R2
+      // (see /api/uniform). We never store or render a client-supplied external URL.
+      const uniformRef = form.get("uniform_url") as string | null;
+      if (uniformRef) {
+        const key = ownPhotoKey(uniformRef);
+        if (!key || !(await env.PHOTOS.head(key))) {
+          return Response.json({ error: "That photo couldn't be verified. Please upload it again." }, { status: 400, headers: CORS });
+        }
+        photo_key = key;
       } else {
         const file = form.get("photo") as File | null;
         if (file && file.size > 0) {
-          if (file.size > 5 * 1024 * 1024) {
+          if (file.size > MAX_PHOTO_BYTES) {
             return Response.json({ error: "Photo must be under 5MB" }, { status: 400, headers: CORS });
           }
           const bytes = new Uint8Array(await file.arrayBuffer());
+          // Identify the image by its bytes, not by the client's file name or type.
+          const kind = sniffImage(bytes);
+          if (!kind) {
+            return Response.json({ error: "Please upload a JPG, PNG or WebP photo." }, { status: 400, headers: CORS });
+          }
           const safe = await isImageSafe(env.AI, bytes);
           if (!safe) {
             return Response.json({ error: "The captain reviewed your photo and respectfully declined." }, { status: 400, headers: CORS });
           }
-          const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-          const key = `crew/${crypto.randomUUID()}.${ext}`;
-          await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: file.type } });
+          const key = newPhotoKey(kind);
+          await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: IMAGE_MIME[kind] } });
           photo_key = key;
         }
       }
@@ -145,9 +155,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       ]);
       const approveUrl = `${base}/api/crew-action?t=${approveToken}`;
       const rejectUrl  = `${base}/api/crew-action?t=${rejectToken}`;
-      const photoSrc = photo_key
-        ? (photo_key.startsWith("http") ? photo_key : `${base}/api/photos/${photo_key.replace("crew/", "")}`)
-        : null;
+      const photoSrc = photo_key ? `${base}/api/photos/${photo_key.replace("crew/", "")}` : null;
       const mail = buildApplicantEmail({ name, role, bio, email, twitter, photoSrc, approveUrl, rejectUrl });
       await env.MAILER.fetch("https://burkeruder-mailer.burkeruder.workers.dev/", {
         method: "POST",

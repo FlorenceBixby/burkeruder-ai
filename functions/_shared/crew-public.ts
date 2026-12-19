@@ -1,3 +1,5 @@
+import { publicPhotoKey } from "./photo.ts";
+
 // The ONLY crew fields that may leave the server through a public endpoint.
 // `email` is deliberately absent: it is collected so the captain can contact
 // applicants, and must never be returned to the public.
@@ -27,5 +29,7 @@ export function toPublicCrew(row: Record<string, unknown>): Record<string, unkno
   for (const key of PUBLIC_CREW_FIELDS) {
     if (key in row) out[key] = row[key];
   }
+  // Never hand the public an arbitrary external image URL.
+  if ("photo_key" in out) out.photo_key = publicPhotoKey(out.photo_key);
   return out;
 }
