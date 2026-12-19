@@ -26,7 +26,7 @@ const SOCIALS = [
   { name: "linkedin",  label: "LinkedIn",      placeholder: "linkedin.com/in/handle" },
   { name: "discord",   label: "Discord",       placeholder: "username" },
   { name: "instagram", label: "Instagram",     placeholder: "@handle" },
-  { name: "email",     label: "Email",         placeholder: "you@example.com" },
+  { name: "email",     label: "Email (private)", placeholder: "you@example.com" },
 ];
 
 const INPUT: React.CSSProperties = {

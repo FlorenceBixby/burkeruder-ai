@@ -29,7 +29,8 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   ).bind(email).first<{ id: string; confirmed: number }>();
 
   if (existing?.confirmed) {
-    return Response.json({ error: "You're already aboard the dispatch list." }, { status: 409, headers: CORS });
+    // Same response as a fresh sign-up: never reveal whether an address is already subscribed.
+    return Response.json({ success: true, message: "Check your inbox to confirm your berth." }, { headers: CORS });
   }
 
   const token = crypto.randomUUID();

@@ -1,3 +1,5 @@
+import { PUBLIC_CREW_SELECT, toPublicCrew } from "../_shared/crew-public";
+
 const BLOCKLIST = [
   "fuck","shit","ass","asshole","bitch","cunt","cock","dick","pussy","bastard",
   "damn","piss","crap","twat","wank","fag","slut","whore","nigger","nigga",
@@ -55,9 +57,9 @@ export const onRequest: PagesFunction<Env> = async (context) => {
 
   if (request.method === "GET") {
     const { results } = await env.DB.prepare(
-      "SELECT id, name, role, site_url, photo_key, bio, twitter, github, linkedin, discord, instagram, email, position, created_at FROM crew WHERE approved = 1 ORDER BY created_at DESC"
-    ).all();
-    return Response.json(results, { headers: CORS });
+      `SELECT ${PUBLIC_CREW_SELECT} FROM crew WHERE approved = 1 ORDER BY created_at DESC`
+    ).all<Record<string, unknown>>();
+    return Response.json(results.map(toPublicCrew), { headers: CORS });
   }
 
   if (request.method === "POST") {
