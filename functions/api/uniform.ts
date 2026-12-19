@@ -1,6 +1,9 @@
+import { IMAGE_MIME, MAX_PHOTO_BYTES, isFalMediaUrl, newPhotoKey, readCapped, sniffImage } from "../_shared/photo";
+
 interface Env {
   FAL_KEY: string;
   DB: D1Database;
+  PHOTOS: R2Bucket;
 }
 
 const PROMPT =
@@ -88,7 +91,23 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     const imageUrl = result.images?.[0]?.url;
     if (!imageUrl) return Response.json({ error: "No image returned" }, { status: 500 });
 
-    return Response.json({ imageUrl });
+    // Copy the result into OUR bucket and hand back our own path. The crew endpoint only
+    // accepts references to objects that exist here, so no external URL is ever stored or rendered.
+    if (!isFalMediaUrl(imageUrl)) {
+      console.error("uniform: unexpected image host from fal");
+      return Response.json({ error: "We couldn't save your uniform photo. Please use your original photo instead." }, { status: 502 });
+    }
+    // No redirects (a fal host must not bounce us elsewhere) and a hard cap on bytes read.
+    const imgRes = await fetch(imageUrl, { redirect: "error" });
+    if (!imgRes.ok || !imgRes.body) return Response.json({ error: "We couldn't save your uniform photo. Please try again." }, { status: 502 });
+    const outBytes = await readCapped(imgRes.body, MAX_PHOTO_BYTES * 2);
+    if (!outBytes) return Response.json({ error: "Generated image was too large. Please try again." }, { status: 502 });
+    const kind = sniffImage(outBytes);
+    if (!kind) return Response.json({ error: "We couldn't save your uniform photo. Please try again." }, { status: 502 });
+    const key = newPhotoKey(kind);
+    await ctx.env.PHOTOS.put(key, outBytes, { httpMetadata: { contentType: IMAGE_MIME[kind] } });
+
+    return Response.json({ imageUrl: `/api/photos/${key.slice("crew/".length)}` });
   } catch (err) {
     return Response.json({ error: String(err) }, { status: 500 });
   }
