@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fakeD1 } from "./fake-d1.ts";
-import { viewAction, performAction, TOKEN_TTL_SECONDS } from "./crew-action-core.ts";
+import { viewAction, performAction, postAction, isSameSiteRequest, approveCrewMember, TOKEN_TTL_SECONDS } from "./crew-action-core.ts";
 
 const SCHEMA = `
   CREATE TABLE crew (id TEXT PRIMARY KEY, name TEXT, role TEXT, approved INTEGER DEFAULT 0, position INTEGER);
@@ -80,12 +80,69 @@ test("a second concurrent POST on the same token cannot also act", async () => {
   assert.equal(crew("c1")!.approved, 1);
 });
 
-test("the crew-action endpoint exports GET and POST handlers separately", async () => {
+const URL_OK = "https://burkeruder.ai/api/crew-action?t=ap1";
+const post = (headers: Record<string, string>) => new Request(URL_OK, { method: "POST", headers });
+
+test("isSameSiteRequest: Sec-Fetch-Site decides when present", () => {
+  assert.equal(isSameSiteRequest(new Headers({ "Sec-Fetch-Site": "same-origin" })), true);
+  assert.equal(isSameSiteRequest(new Headers({ "Sec-Fetch-Site": "none" })), true);
+  assert.equal(isSameSiteRequest(new Headers({ "Sec-Fetch-Site": "cross-site" })), false);
+  assert.equal(isSameSiteRequest(new Headers({ "Sec-Fetch-Site": "same-site" })), false);
+  // Sec-Fetch-Site wins over a (spoofable-by-non-browsers) Origin.
+  assert.equal(isSameSiteRequest(new Headers({ "Sec-Fetch-Site": "cross-site", Origin: "https://burkeruder.ai" })), false);
+});
+
+test("isSameSiteRequest: Origin fallback, null/foreign refused, nothing at all refused", () => {
+  assert.equal(isSameSiteRequest(new Headers({ Origin: "https://burkeruder.ai" })), true);
+  assert.equal(isSameSiteRequest(new Headers({ Origin: "null" })), false);
+  assert.equal(isSameSiteRequest(new Headers({ Origin: "https://evil.test" })), false);
+  assert.equal(isSameSiteRequest(new Headers()), false);
+});
+
+test("postAction: cross-site and header-less POSTs are 403 and change nothing", async () => {
+  const { d1, crew, used } = setup();
+  for (const h of [{ "Sec-Fetch-Site": "cross-site" }, { Origin: "null" }, { Origin: "https://evil.test" }, {}]) {
+    const res = await postAction(d1, post(h), NOW + 1);
+    assert.equal(res.status, 403);
+  }
+  assert.equal(crew("c1")!.approved, 0);
+  assert.equal(used("ap1"), 0);
+});
+
+test("postAction: a genuine same-origin form POST approves", async () => {
+  const { d1, crew } = setup();
+  const res = await postAction(d1, post({ "Sec-Fetch-Site": "same-origin", Origin: "https://burkeruder.ai" }), NOW + 1);
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /Welcome Aboard/);
+  assert.equal(crew("c1")!.approved, 1);
+});
+
+test("if the action fails after the claim, the links are usable again", async () => {
+  const { d1, raw, crew, used } = setup();
+  raw.exec("CREATE TRIGGER boom BEFORE UPDATE OF approved ON crew BEGIN SELECT RAISE(ABORT, 'simulated failure'); END;");
+  const res = await performAction(d1, "ap1", NOW + 1);
+  assert.match(await res.text(), /Nothing was changed/);
+  assert.equal(crew("c1")!.approved, 0);
+  assert.equal(used("ap1"), 0);
+  assert.equal(used("rj1"), 0);
+  raw.exec("DROP TRIGGER boom");
+  assert.match(await (await performAction(d1, "ap1", NOW + 2)).text(), /Welcome Aboard/);
+});
+
+test("approveCrewMember is idempotent and the admin path shares its numbering", async () => {
+  const { d1 } = setup();
+  assert.equal(await approveCrewMember(d1, "c1"), 8);
+  assert.equal(await approveCrewMember(d1, "c1"), null);
+  assert.equal(await approveCrewMember(d1, "c2"), 9);
+  assert.equal(await approveCrewMember(d1, "missing"), null);
+});
+
+test("route file: GET never reaches performAction/postAction", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../api/crew-action.ts", import.meta.url), "utf8");
-  const getStart = src.indexOf("onRequestGet");
-  const postStart = src.indexOf("onRequestPost");
-  assert.ok(getStart > -1 && postStart > getStart);
-  assert.ok(!src.slice(getStart, postStart).includes("performAction"), "GET must never call performAction");
-  assert.ok(src.includes("Origin"), "POST checks Origin");
+  const g = src.indexOf("onRequestGet");
+  const p = src.indexOf("onRequestPost");
+  assert.ok(g > -1 && p > g);
+  const getBody = src.slice(g, p);
+  assert.ok(!/performAction|postAction/.test(getBody));
 });

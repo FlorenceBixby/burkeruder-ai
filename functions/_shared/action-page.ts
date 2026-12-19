@@ -37,7 +37,7 @@ export function renderConfirmPage(opts: {
   const c = /^#[0-9a-fA-F]{3,8}$/.test(opts.color) ? opts.color : "#888";
   const action = escapeHtml(opts.postPath);
   return new Response(
-    `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>${t} — Team Zissou</title>
+    `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>${t} — Team Zissou</title>
     <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Georgia,serif;background:#F5F0E8;color:#1a1a1a;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}button{cursor:pointer}</style>
     </head><body>
     <div style="max-width:480px;text-align:center;padding:48px 40px;background:#fff;border:2px solid #ddd;position:relative;">
