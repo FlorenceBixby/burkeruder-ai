@@ -1,3 +1,4 @@
+import { isAdminRequest } from "../_shared/admin-auth";
 interface Env {
   DB: D1Database;
   REUNION_CODE?: string;
@@ -77,8 +78,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   const url = new URL(request.url);
 
   if (request.method === "GET") {
-    const auth = request.headers.get("Authorization")?.replace("Bearer ", "") || "";
-    const isAdmin = env.ADMIN_TOKEN && auth === env.ADMIN_TOKEN;
+    const isAdmin = await isAdminRequest(request, env.ADMIN_TOKEN);
     if (!isAdmin && !codeConfigured(env)) {
       return Response.json(NOT_CONFIGURED, { status: 503, headers: CORS });
     }

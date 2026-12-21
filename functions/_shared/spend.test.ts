@@ -85,3 +85,14 @@ test("both paid endpoints reserve BEFORE calling out", () => {
     assert.ok(r > -1 && u > -1 && r < u, `${file}: reserveSpend must come before the ${upstream} call`);
   }
 });
+
+test("Workers AI is capped and reserved before the model runs", async () => {
+  const { d1 } = fakeD1(SCHEMA);
+  const env = { CAP_AI_DAILY: 1, CAP_AI_MONTHLY: 5 };
+  assert.equal((await reserveSpend(d1, "ai", env, T)).ok, true);
+  assert.equal((await reserveSpend(d1, "ai", env, T)).ok, false);
+  assert.equal(evaluateSpend([{ service: "ai", period: dayKey(T), count: 1 }], env, T)[0].level, "full");
+  const src = readFileSync(new URL("../api/crew.ts", import.meta.url), "utf8");
+  const reserve = src.indexOf('reserveSpend(env.DB, "ai"');
+  assert.ok(reserve > -1 && reserve < src.indexOf("await isImageSafe("));
+});

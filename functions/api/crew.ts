@@ -1,3 +1,4 @@
+import { reserveSpend } from "../_shared/spend";
 import { PUBLIC_CREW_SELECT, toPublicCrew } from "../_shared/crew-public";
 import { buildApplicantEmail } from "../_shared/crew-email";
 import { IMAGE_MIME, MAX_PHOTO_BYTES, newPhotoKey, ownPhotoKey, sniffImage } from "../_shared/photo";
@@ -26,6 +27,8 @@ interface Env {
   DB: D1Database;
   PHOTOS: R2Bucket;
   ADMIN_TOKEN: string;
+  CAP_AI_DAILY?: string | number;
+  CAP_AI_MONTHLY?: string | number;
   AI: Ai;
   MAILER: Fetcher;
 }
@@ -104,6 +107,11 @@ export const onRequest: PagesFunction<Env> = async (context) => {
           const kind = sniffImage(bytes);
           if (!kind) {
             return Response.json({ error: "Please upload a JPG, PNG or WebP photo." }, { status: 400, headers: CORS });
+          }
+          // Hard spend cap (Workers AI): refuse the photo rather than run an uncapped or unchecked one.
+          const spend = await reserveSpend(env.DB, "ai", env);
+          if (!spend.ok) {
+            return Response.json({ error: "Photo checks are spent for today. Join without a photo, or try again tomorrow." }, { status: 503, headers: CORS });
           }
           const safe = await isImageSafe(env.AI, bytes);
           if (!safe) {

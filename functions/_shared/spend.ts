@@ -1,8 +1,8 @@
-// Hard spend caps for the two paid upstream APIs. Every paid call must first reserve a
+// Hard spend caps for the paid upstream APIs (fal.ai, Anthropic, Workers AI). Every paid call must first reserve a
 // slot here; if the cap is reached (or the counter itself fails) the call is refused
 // BEFORE any money is spent. Counts are calls, not dollars: dollars = calls x unit price.
 
-export type Service = "fal" | "anthropic";
+export type Service = "fal" | "anthropic" | "ai";
 
 export interface Cap {
   daily: number;
@@ -13,10 +13,12 @@ export interface Cap {
 //   (the per-call prices below are ASSUMPTIONS; check fal/Anthropic billing and adjust)
 //   fal PuLID  <= ~$0.10/call  -> 40/day, 400/month  => <= ~$40/month
 //   Haiku bio  <= ~$0.002/call -> 300/day, 3000/month => <= ~$6/month
-// Override with Pages env vars CAP_FAL_DAILY, CAP_FAL_MONTHLY, CAP_ANTHROPIC_DAILY, CAP_ANTHROPIC_MONTHLY.
+// Override with Pages env vars CAP_FAL_DAILY, CAP_FAL_MONTHLY, CAP_ANTHROPIC_DAILY, CAP_ANTHROPIC_MONTHLY,
+// CAP_AI_DAILY, CAP_AI_MONTHLY.
 export const DEFAULT_CAPS: Record<Service, Cap> = {
   fal: { daily: 40, monthly: 400 },
   anthropic: { daily: 300, monthly: 3000 },
+  ai: { daily: 100, monthly: 1000 }, // Workers AI photo safety check (crew.ts)
 };
 
 export const ALERT_FRACTION = 0.8;
@@ -96,7 +98,7 @@ export interface SpendAlert {
 // Which counters are at or above 80% of their cap right now (pure; used by the digest).
 export function evaluateSpend(rows: UsageRow[], env: object = {}, now: Date = new Date()): SpendAlert[] {
   const out: SpendAlert[] = [];
-  for (const service of ["fal", "anthropic"] as Service[]) {
+  for (const service of Object.keys(DEFAULT_CAPS) as Service[]) {
     const cap = capsFor(service, env);
     for (const [window, key, limit] of [
       ["day", dayKey(now), cap.daily],
