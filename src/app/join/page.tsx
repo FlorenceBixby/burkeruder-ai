@@ -311,7 +311,7 @@ function JoinPageInner() {
                     )}
                   </div>
                   <input ref={fileRef} name="photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} style={{ display: "none" }} />
-                  {preview && (
+                  {preview && uniformStatus !== "generating" && (
                     <button
                       type="button"
                       onClick={removePhoto}
