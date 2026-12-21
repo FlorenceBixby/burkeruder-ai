@@ -163,6 +163,15 @@ function JoinPageInner() {
     );
   }
 
+  function removePhoto() {
+    if (fileRef.current) fileRef.current.value = "";
+    setPreview(null);
+    setPhotoFile(null);
+    setUniformUrl(null);
+    setUniformStatus("idle");
+    setUniformError("");
+  }
+
   const displayPhoto = uniformUrl || preview;
 
   return (
@@ -302,6 +311,15 @@ function JoinPageInner() {
                     )}
                   </div>
                   <input ref={fileRef} name="photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} style={{ display: "none" }} />
+                  {preview && (
+                    <button
+                      type="button"
+                      onClick={removePhoto}
+                      style={{ marginTop: "8px", padding: "6px 12px", background: "none", border: "1px solid var(--border)", color: "var(--muted)", fontFamily: "Courier New, monospace", fontSize: "0.5rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer" }}
+                    >
+                      Remove photo
+                    </button>
+                  )}
 
                   {/* AI Uniform Generator */}
                   <AnimatePresence>
