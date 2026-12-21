@@ -33,7 +33,7 @@ export default function AdminPage() {
     setLoading(true);
     setMsg("");
     try {
-      const r = await fetch(`/api/admin?token=${tok}&section=${sec}`);
+      const r = await fetch(`/api/admin?section=${sec}`, { headers: { Authorization: `Bearer ${tok}` } });
       if (!r.ok) throw new Error("Unauthorized");
       const d = await r.json() as (CrewItem | BottleItem | LogItem | SubItem)[];
       setData(d);
@@ -48,9 +48,9 @@ export default function AdminPage() {
 
   async function action(id: string, act: string) {
     setMsg("");
-    const r = await fetch(`/api/admin?token=${token}&section=${section}`, {
+    const r = await fetch(`/api/admin?section=${section}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ id, action: act }),
     });
     const json = await r.json() as { message?: string; position?: number };
@@ -61,9 +61,9 @@ export default function AdminPage() {
 
   async function createLogEntry() {
     if (!logDay || !logTitle || !logBody) return;
-    const r = await fetch(`/api/admin?token=${token}&section=log`, {
+    const r = await fetch("/api/admin?section=log", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ day: Number(logDay), title: logTitle, body: logBody, published: true }),
     });
     const json = await r.json() as { success?: boolean };

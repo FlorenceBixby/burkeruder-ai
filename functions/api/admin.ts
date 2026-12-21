@@ -1,18 +1,17 @@
+import { isAdminRequest } from "../_shared/admin-auth";
 import { approveCrewMember } from "../_shared/crew-action-core";
 interface Env { DB: D1Database; ADMIN_TOKEN: string; }
 
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
+// Same-origin only: the admin page is served from this site, so no CORS headers are sent.
+const CORS = { "Cache-Control": "no-store" };
 
 export const onRequest: PagesFunction<Env> = async (context) => {
   const { request, env } = context;
   const url = new URL(request.url);
-  const token = url.searchParams.get("token");
 
-  if (!env.ADMIN_TOKEN || token !== env.ADMIN_TOKEN) {
+  if (!(await isAdminRequest(request, env.ADMIN_TOKEN))) {
     return new Response("Unauthorized", { status: 401 });
   }
-
-  if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
 
   const section = url.searchParams.get("section") ?? "crew";
 

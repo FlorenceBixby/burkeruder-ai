@@ -1,3 +1,4 @@
+import { isAdminRequest } from "../_shared/admin-auth";
 interface Env { DB: D1Database; ADMIN_TOKEN: string; }
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" };
@@ -13,8 +14,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   if (request.method === "POST") {
-    const auth = request.headers.get("Authorization") || "";
-    if (auth.replace("Bearer ", "") !== env.ADMIN_TOKEN) {
+    if (!(await isAdminRequest(request, env.ADMIN_TOKEN))) {
       return Response.json({ error: "Unauthorized" }, { status: 401, headers: CORS });
     }
     const body = await request.json() as { day?: number; title?: string; body?: string; published?: boolean };

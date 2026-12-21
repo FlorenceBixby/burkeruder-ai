@@ -1,3 +1,5 @@
+import { checkRateLimit } from "../_shared/rate-limit";
+import { reserveSpend } from "../_shared/spend";
 import { PUBLIC_CREW_SELECT, toPublicCrew } from "../_shared/crew-public";
 import { buildApplicantEmail } from "../_shared/crew-email";
 import { IMAGE_MIME, MAX_PHOTO_BYTES, newPhotoKey, ownPhotoKey, sniffImage } from "../_shared/photo";
@@ -26,6 +28,8 @@ interface Env {
   DB: D1Database;
   PHOTOS: R2Bucket;
   ADMIN_TOKEN: string;
+  CAP_AI_DAILY?: string | number;
+  CAP_AI_MONTHLY?: string | number;
   AI: Ai;
   MAILER: Fetcher;
 }
@@ -57,6 +61,16 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     return new Response(null, { headers: CORS });
   }
 
+  const textProblem = (name: string, role: string, bio: string): Response | null => {
+    if (!name || !role) {
+      return Response.json({ error: "Name and role are required" }, { status: 400, headers: CORS });
+    }
+    if (checkFields(name, bio)) {
+      return Response.json({ error: "The captain doesn't allow that kind of language aboard the Belafonte." }, { status: 400, headers: CORS });
+    }
+    return null;
+  };
+
   if (request.method === "GET") {
     const { results } = await env.DB.prepare(
       `SELECT ${PUBLIC_CREW_SELECT} FROM crew WHERE approved = 1 ORDER BY created_at DESC`
@@ -84,6 +98,10 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       instagram = (form.get("instagram") as string)?.trim();
       email     = (form.get("email") as string)?.trim();
 
+      // Reject bad text BEFORE touching the photo, so junk requests can't spend a photo check.
+      const earlyInvalid = textProblem(name, role, bio);
+      if (earlyInvalid) return earlyInvalid;
+
       // A generated uniform arrives as a reference to an object already stored in OUR R2
       // (see /api/uniform). We never store or render a client-supplied external URL.
       const uniformRef = form.get("uniform_url") as string | null;
@@ -104,6 +122,16 @@ export const onRequest: PagesFunction<Env> = async (context) => {
           const kind = sniffImage(bytes);
           if (!kind) {
             return Response.json({ error: "Please upload a JPG, PNG or WebP photo." }, { status: 400, headers: CORS });
+          }
+          // Per-IP limit so one visitor can't use up everyone's daily photo checks.
+          const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+          if (!(await checkRateLimit(env.DB, ip, "crew-photo", 5))) {
+            return Response.json({ error: "Too many requests. Try again in an hour." }, { status: 429, headers: CORS });
+          }
+          // Hard spend cap (Workers AI): refuse the photo rather than run an uncapped or unchecked one.
+          const spend = await reserveSpend(env.DB, "ai", env);
+          if (!spend.ok) {
+            return Response.json({ error: "Photo checks are unavailable right now. Remove the photo to join without one, or try again later." }, { status: 503, headers: CORS });
           }
           const safe = await isImageSafe(env.AI, bytes);
           if (!safe) {
@@ -128,13 +156,8 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       email     = body.email?.trim();
     }
 
-    if (!name || !role) {
-      return Response.json({ error: "Name and role are required" }, { status: 400, headers: CORS });
-    }
-
-    if (checkFields(name, bio)) {
-      return Response.json({ error: "The captain doesn't allow that kind of language aboard the Belafonte." }, { status: 400, headers: CORS });
-    }
+    const invalid = textProblem(name, role, bio);
+    if (invalid) return invalid;
 
     const id = crypto.randomUUID().slice(0, 16);
     await env.DB.prepare(

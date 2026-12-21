@@ -1,3 +1,4 @@
+import { isAdminRequest } from "../_shared/admin-auth";
 interface Env { DB: D1Database; ADMIN_TOKEN: string; }
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" };
@@ -7,8 +8,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
 
   if (request.method === "GET") {
     const url = new URL(request.url);
-    const auth = request.headers.get("Authorization") || "";
-    const isAdmin = auth.replace("Bearer ", "") === env.ADMIN_TOKEN;
+    const isAdmin = await isAdminRequest(request, env.ADMIN_TOKEN);
     const pending = url.searchParams.get("pending");
 
     if (isAdmin && pending === "1") {
@@ -26,8 +26,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   if (request.method === "POST") {
     const url = new URL(request.url);
     // Admin approve/reject
-    const auth = request.headers.get("Authorization") || "";
-    if (auth.replace("Bearer ", "") === env.ADMIN_TOKEN && url.searchParams.get("action")) {
+    if (url.searchParams.get("action") && (await isAdminRequest(request, env.ADMIN_TOKEN))) {
       const body = await request.json() as { id: string; action: "approve" | "reject" };
       if (body.action === "approve") {
         await env.DB.prepare("UPDATE bottles SET approved = 1 WHERE id = ?").bind(body.id).run();
