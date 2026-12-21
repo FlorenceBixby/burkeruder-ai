@@ -3,32 +3,38 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "dev": "astro dev",
+    "build": "astro build",
+    "start": "astro preview",
     "lint": "eslint",
     "test": "node --test \"functions/**/*.test.ts\""
   },
   "dependencies": {
+    "@astrojs/react": "^7.1.0",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/animejs": "^3.1.13",
     "animejs": "^4.5.0",
+    "astro": "^7.4.1",
     "framer-motion": "^12.42.0",
     "lucide-react": "^1.21.0",
-    "next": "^16.5.2",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "resend": "^6.17.2"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260715.1",
-    "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.2.9",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "tailwindcss": "^4",
     "typescript": "^5",
+    "typescript-eslint": "^8.76.0",
     "wrangler": "^4.173.1"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
   }
 }

@@ -1,6 +1,3 @@
-"use client";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "./ThemeProvider";
@@ -43,17 +40,19 @@ function ThemeToggle() {
 
 const links = [
   { href: "/", label: "Home" },
-  { href: "/projects", label: "Projects" },
-  { href: "/agents", label: "Agents" },
-  { href: "/photos", label: "Photos" },
-  { href: "/books", label: "Books" },
-  { href: "/log", label: "The Log" },
-  { href: "/crew", label: "Join the Crew" },
-  { href: "/updates", label: "Updates" },
+  { href: "/projects/", label: "Projects" },
+  { href: "/agents/", label: "Agents" },
+  { href: "/photos/", label: "Photos" },
+  { href: "/books/", label: "Books" },
+  { href: "/log/", label: "The Log" },
+  { href: "/crew/", label: "Join the Crew" },
+  { href: "/updates/", label: "Updates" },
 ];
 
-export default function Navbar() {
-  const pathname = usePathname();
+const trim = (p: string) => p.replace(/(.)\/$/, "$1");
+
+export default function Navbar({ pathname: current }: { pathname: string }) {
+  const pathname = trim(current);
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -79,7 +78,7 @@ export default function Navbar() {
       >
         <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "3px", background: "var(--red-zissou)" }} />
 
-        <Link href="/" style={{ textDecoration: "none" }}>
+        <a href="/" style={{ textDecoration: "none" }}>
           <span style={{
             fontFamily: "Georgia, serif",
             fontStyle: "italic",
@@ -89,26 +88,26 @@ export default function Navbar() {
           }}>
             B. Ruder
           </span>
-        </Link>
+        </a>
 
         {/* Desktop links */}
         <div className="nav-links-desktop" style={{ display: "flex", alignItems: "center", gap: "28px" }}>
           {links.map(({ href, label }) => (
-            <Link key={href} href={href} style={{ textDecoration: "none" }}>
+            <a key={href} href={href} style={{ textDecoration: "none" }}>
               <span style={{
                 fontSize: "0.72rem",
                 letterSpacing: "0.18em",
                 textTransform: "uppercase",
-                color: pathname === href ? "var(--accent)" : "var(--fg)",
-                borderBottom: pathname === href ? "2px solid var(--accent)" : "2px solid transparent",
+                color: trim(href) === pathname ? "var(--accent)" : "var(--fg)",
+                borderBottom: trim(href) === pathname ? "2px solid var(--accent)" : "2px solid transparent",
                 paddingBottom: "2px",
                 transition: "color 0.2s, border-color 0.2s",
-                fontWeight: pathname === href ? "700" : "400",
+                fontWeight: trim(href) === pathname ? "700" : "400",
                 whiteSpace: "nowrap",
               }}>
                 {label}
               </span>
-            </Link>
+            </a>
           ))}
           <ThemeToggle />
         </div>
@@ -163,7 +162,7 @@ export default function Navbar() {
             }}
           >
             {links.map(({ href, label }) => (
-              <Link
+              <a
                 key={href}
                 href={href}
                 onClick={() => setMenuOpen(false)}
@@ -176,13 +175,13 @@ export default function Navbar() {
                   fontSize: "0.72rem",
                   letterSpacing: "0.2em",
                   textTransform: "uppercase",
-                  color: pathname === href ? "var(--accent)" : "var(--fg)",
-                  fontWeight: pathname === href ? "700" : "400",
-                  background: pathname === href ? "var(--card-bg)" : "transparent",
+                  color: trim(href) === pathname ? "var(--accent)" : "var(--fg)",
+                  fontWeight: trim(href) === pathname ? "700" : "400",
+                  background: trim(href) === pathname ? "var(--card-bg)" : "transparent",
                 }}>
-                  {pathname === href ? "→ " : ""}{label}
+                  {trim(href) === pathname ? "→ " : ""}{label}
                 </div>
-              </Link>
+              </a>
             ))}
           </motion.div>
         )}

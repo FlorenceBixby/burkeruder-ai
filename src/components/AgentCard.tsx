@@ -1,6 +1,5 @@
-"use client";
 import { motion } from "framer-motion";
-import { Agent } from "@/lib/agents";
+import type { Agent } from "@/lib/agents";
 
 export interface AgentStatusEntry {
   status: "ok" | "failing" | "deployed" | "unknown";

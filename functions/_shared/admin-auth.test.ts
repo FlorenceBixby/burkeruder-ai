@@ -29,5 +29,5 @@ test("no function or page reads an admin token from the URL or compares it by ha
     assert.ok(!/[=!]==?\s*env\.ADMIN_TOKEN|searchParams\.get\("token"\).*ADMIN/.test(src), f);
   }
   assert.ok(!readFileSync(new URL("../api/admin.ts", import.meta.url), "utf8").includes('get("token")'));
-  assert.ok(!readFileSync(new URL("../../src/app/admin/page.tsx", import.meta.url), "utf8").includes("token="));
+  assert.ok(!readFileSync(new URL("../../src/views/Admin.tsx", import.meta.url), "utf8").includes("token="));
 });

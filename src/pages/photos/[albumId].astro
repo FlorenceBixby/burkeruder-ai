@@ -1,0 +1,13 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import AlbumGallery from "../../components/AlbumGallery";
+import { albums } from "../../lib/photos";
+
+export function getStaticPaths() {
+  return albums.map((album) => ({ params: { albumId: album.id }, props: { album } }));
+}
+const { album } = Astro.props;
+---
+<Layout>
+  <AlbumGallery client:load album={album} />
+</Layout>

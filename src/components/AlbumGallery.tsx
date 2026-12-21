@@ -1,7 +1,4 @@
-"use client";
 import { useState, useEffect, useCallback } from "react";
-import Image from "next/image";
-import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import ChapterReveal from "@/components/ChapterReveal";
 import type { Album } from "@/lib/photos";
@@ -42,14 +39,14 @@ export default function AlbumGallery({ album }: { album: Album }) {
         maxWidth: "1100px", margin: "0 auto",
       }}>
         <ChapterReveal>
-          <Link href="/photos" style={{
+          <a href="/photos/" style={{
             textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "8px",
             fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase",
             color: "var(--muted)", fontFamily: "Courier New, monospace", marginBottom: "40px",
             transition: "color 0.2s",
           }}>
             ← Back to The Archive
-          </Link>
+          </a>
         </ChapterReveal>
 
         <ChapterReveal delay={0.05}>
@@ -130,14 +127,15 @@ export default function AlbumGallery({ album }: { album: Album }) {
                 background: "var(--card-bg)",
               }}
             >
-              <Image
+              <img
                 src={photo.src}
                 alt={photo.alt}
                 width={800}
                 height={600}
                 style={{ width: "100%", height: "auto", display: "block", transition: "transform 0.4s ease" }}
                 className="photo-grid-img"
-                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                loading="lazy"
+                decoding="async"
               />
               <div style={{
                 position: "absolute", bottom: "8px", right: "10px",
@@ -221,13 +219,12 @@ export default function AlbumGallery({ album }: { album: Album }) {
                   maxHeight: "85vh", display: "flex", flexDirection: "column", alignItems: "center",
                 }}
               >
-                <Image
+                <img
                   src={album.photos[lightboxIdx].src}
                   alt={album.photos[lightboxIdx].alt}
                   width={1200}
                   height={900}
                   style={{ maxWidth: "100%", maxHeight: "80vh", width: "auto", height: "auto", objectFit: "contain", border: "2px solid rgba(255,255,255,0.08)" }}
-                  priority
                 />
                 <div style={{
                   marginTop: "16px", fontSize: "0.6rem", letterSpacing: "0.25em",

@@ -10,7 +10,7 @@ export interface Book {
 async function fetchShelf(shelf: string): Promise<Book[]> {
   const url = `https://www.goodreads.com/review/list_rss/17449496?shelf=${shelf}&per_page=50&sort=date_read`;
   try {
-    const res = await fetch(url, { next: { revalidate: 86400 } });
+    const res = await fetch(url); // runs at build time
     const xml = await res.text();
 
     const items = xml.match(/<item>([\s\S]*?)<\/item>/g) || [];
