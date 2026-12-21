@@ -3,6 +3,8 @@ import { ClientRouter } from "astro:transitions";
 import Chrome from "../components/Chrome";
 import "../styles/globals.css";
 
+const { noindex = false } = Astro.props;
+
 const title = "Burke Ruder — The Curious Case";
 const description = "Reader, photographer, tinkerer, and enthusiastic student of everything. Cybersecurity consultant, Canon shooter, and builder of curious digital contraptions. Based in Austin, TX.";
 const shareDescription = "Reader, photographer, tinkerer, and enthusiastic student of everything. Based in Austin, TX.";
@@ -17,6 +19,7 @@ const image = "https://burkeruder.ai/og-image.svg";
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={url} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/icon.svg" sizes="any" type="image/svg+xml" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={shareDescription} />

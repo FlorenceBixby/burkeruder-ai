@@ -229,10 +229,10 @@ export default function Home() {
           <ChapterReveal delay={0.1}>
             <div style={{ display: "grid", gap: "12px" }}>
               {[
-                { href: "/quiz", label: "Find Your Post", desc: "Take the crew assignment quiz.", icon: "◎" },
-                { href: "/log", label: "Captain's Log", desc: "Field notes from the ongoing expedition.", icon: "📓" },
-                { href: "/bottle", label: "Message in a Bottle", desc: "Cast a note into the deep.", icon: "🌊" },
-                { href: "/updates", label: "The Dispatch", desc: "Monthly bulletin — sign up for updates.", icon: "📬" },
+                { href: "/quiz/", label: "Find Your Post", desc: "Take the crew assignment quiz.", icon: "◎" },
+                { href: "/log/", label: "Captain's Log", desc: "Field notes from the ongoing expedition.", icon: "📓" },
+                { href: "/bottle/", label: "Message in a Bottle", desc: "Cast a note into the deep.", icon: "🌊" },
+                { href: "/updates/", label: "The Dispatch", desc: "Monthly bulletin — sign up for updates.", icon: "📬" },
               ].map((item) => (
                 <a key={item.href} href={item.href} style={{ display: "flex", alignItems: "center", gap: "16px", padding: "16px 20px", background: "var(--card-bg)", border: "2px solid var(--border)", textDecoration: "none", transition: "border-color 0.15s" }}
                   onMouseEnter={(e) => (e.currentTarget as HTMLElement).style.borderColor = "var(--seafoam)"}
