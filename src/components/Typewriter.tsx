@@ -1,4 +1,3 @@
-"use client";
 import { useEffect, useState } from "react";
 
 export default function Typewriter({ texts, speed = 60 }: { texts: string[]; speed?: number }) {

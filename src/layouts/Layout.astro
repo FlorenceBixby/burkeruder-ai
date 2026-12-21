@@ -1,0 +1,60 @@
+---
+import { ClientRouter } from "astro:transitions";
+import Chrome from "../components/Chrome";
+import "../styles/globals.css";
+
+const { noindex = false } = Astro.props;
+
+const title = "Burke Ruder — The Curious Case";
+const description = "Reader, photographer, tinkerer, and enthusiastic student of everything. Cybersecurity consultant, Canon shooter, and builder of curious digital contraptions. Based in Austin, TX.";
+const shareDescription = "Reader, photographer, tinkerer, and enthusiastic student of everything. Based in Austin, TX.";
+const url = "https://burkeruder.ai/";
+const image = "https://burkeruder.ai/og-image.svg";
+---
+<!doctype html>
+<html lang="en" transition:animate="none">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/icon.svg" sizes="any" type="image/svg+xml" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={shareDescription} />
+    <meta property="og:url" content={url} />
+    <meta property="og:site_name" content="Burke Ruder" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@BurkeRuder" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={shareDescription} />
+    <meta name="twitter:image" content={image} />
+    <!-- Set the theme before first paint, and again after each page change. -->
+    <script is:inline>
+      (function () {
+        function apply() {
+          try {
+            var t = localStorage.getItem("theme");
+            if (t) document.documentElement.setAttribute("data-theme", t);
+          } catch (e) {}
+        }
+        apply();
+        document.addEventListener("astro:after-swap", apply);
+      })();
+    </script>
+    <!-- Cloudflare Web Analytics -->
+    <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cec73a3241fa46d9986053c623c3768e"}'></script>
+    <ClientRouter />
+  </head>
+  <body>
+    <Chrome client:load pathname={Astro.url.pathname} transition:persist="chrome" />
+    <slot />
+  </body>
+</html>

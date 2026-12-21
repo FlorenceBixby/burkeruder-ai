@@ -1,6 +1,5 @@
-"use client";
 import { motion } from "framer-motion";
-import { Project } from "@/lib/projects";
+import type { Project } from "@/lib/projects";
 
 const statusConfig = {
   live: { label: "Live", color: "#27AE60" },

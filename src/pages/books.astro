@@ -1,0 +1,10 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Books from "../views/Books";
+import { getReadBooks, getToReadBooks } from "../lib/books";
+
+const [read, toRead] = await Promise.all([getReadBooks(), getToReadBooks()]);
+---
+<Layout>
+  <Books client:load read={read} toRead={toRead} />
+</Layout>
