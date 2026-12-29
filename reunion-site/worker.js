@@ -865,15 +865,21 @@ footer p { font-size: 0.7rem; color: var(--muted); }
     return e;
   }
 
+  // The word goes in a header, encoded so accents and symbols survive the trip.
+  function wordHeader() {
+    return { "X-Reunion-Word": encodeURIComponent(currentCode) };
+  }
+
   function loadData() {
     // Every failure used to surface as "that word isn't on the guest list", which sends
     // someone hunting for a password when their wifi dropped. Each cause says its own name.
-    return fetch(API + "?code=" + encodeURIComponent(currentCode))
+    return fetch(API, { headers: wordHeader() })
       .catch(function () {
         throw fail("network", "Couldn't reach the newsroom — check your connection and try again.");
       })
       .then(function (r) {
         if (r.status === 401) throw fail("code", "That word isn't on the guest list. Ask Burke or your aunt for it.");
+        if (r.status === 429) throw fail("wait", "Too many tries from this connection. Wait an hour, then try again.");
         if (r.status === 503) throw fail("config", "The poll isn't switched on yet. Tell Burke the family word needs setting.");
         if (!r.ok) throw fail("server", "The newsroom is having trouble (error " + r.status + "). Try again in a minute.");
         return r.json();
@@ -989,9 +995,8 @@ footer p { font-size: 0.7rem; color: var(--muted); }
 
     fetch(API, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: Object.assign({ "Content-Type": "application/json" }, wordHeader()),
       body: JSON.stringify({
-        code: currentCode,
         ballotId: myBallotId,
         name: attendees[0],
         attendees: attendees,
