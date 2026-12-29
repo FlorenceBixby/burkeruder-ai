@@ -33,15 +33,14 @@ const status = async () => (await env.BACKUPS.get("status.json"))?.json();
 const today = () => `database/${new Date().toISOString().slice(0, 10)}.sql`;
 const runNow = () => worker.scheduled({ cron: "30 8 * * *", scheduledTime: new Date() });
 
-// The command in docs/RESTORE.md, against a new, empty local D1.
-let fresh = 0;
-function restore(sql) {
-  const at = join(dir, `restore-${fresh++}`), file = `${at}.sql`, config = `${at}.toml`;
+// The command in docs/RESTORE.md, against a new, empty local D1. Then the answers to some queries.
+function restore(sql, queries) {
+  const at = join(dir, "restored"), file = `${at}.sql`, config = `${at}.toml`;
   writeFileSync(file, sql);
   writeFileSync(config, 'name = "restore"\ncompatibility_date = "2024-09-23"\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "restored"\ndatabase_id = "restored"\n');
   const d1 = (...args) => execFileSync(process.execPath, [join(ROOT, "node_modules/wrangler/bin/wrangler.js"), "d1", "execute", "restored", "--local", "--json", "--config", config, "--persist-to", at, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 });
   d1("--file", file);
-  return (query) => JSON.parse(d1("--command", query))[0].results;
+  return JSON.parse(d1("--command", queries.join(";\n"))).map((r) => r.results);
 }
 
 const LINES = (n) => Array.from({ length: n }, (_, i) => `line ${i}`).join("\n");
@@ -91,9 +90,16 @@ test("awkward values survive: copied, proven by the Worker, and loaded with the 
     "CREATE TRIGGER tidy AFTER DELETE ON keyed BEGIN DELETE FROM a_child; DELETE FROM nothing_here; END",
   ].map((sql) => env.DB.prepare(sql)));
 
+  const photo = new Uint8Array(70_000).map((_, i) => i % 251);
+  await env.PHOTOS.put("crew/a.png", photo, { httpMetadata: { contentType: "image/png" } });
+
   await runNow();
   const s = await status();
   assert.equal(s.ok, true, s.problem);
+  assert.deepEqual(s.photos, { live: 1, copied: 1 });
+  const copy = await env.BACKUPS.get("photos/crew/a.png");
+  assert.equal(copy.httpMetadata.contentType, "image/png");
+  assert.deepEqual(new Uint8Array(await copy.arrayBuffer()), photo);
   assert.equal(s.database.key, today());
   assert.equal(s.database.counts.bottles, Object.keys(TEXTS).length);
   assert.equal(s.database.counts.nothing_here, 0);
@@ -101,17 +107,17 @@ test("awkward values survive: copied, proven by the Worker, and loaded with the 
 
   const sql = await (await env.BACKUPS.get(today())).text();
   for (const line of sql.split("\n")) assert.ok(Buffer.byteLength(line) < 100_000);
-  const query = restore(sql);
-  for (const name of Object.keys(s.database.counts)) {
-    const read = readQuery(name, (await env.DB.prepare(columnsQuery(name)).all()).results.map((c) => c.name));
-    const live = (await env.DB.prepare(read).all()).results;
-    assert.deepEqual(await sumRows(query(read)), await sumRows(live), name);
-  }
+  const names = Object.keys(s.database.counts);
+  const reads = await Promise.all(names.map(async (name) => readQuery(name, (await env.DB.prepare(columnsQuery(name)).all()).results.map((c) => c.name))));
   const kinds = "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE '\\_cf%' ESCAPE '\\' AND name NOT LIKE 'sqlite%' ORDER BY name";
-  assert.deepEqual(query(kinds), (await env.DB.prepare(kinds).all()).results);
-  // And once by eye, not through the backup's own reading.
-  const [{ message }] = query("SELECT message FROM bottles WHERE id = 'a hidden zero'");
-  assert.equal(message, TEXTS["a hidden zero"]);
+  // The last one is read plainly, not through the backup's own reading.
+  const queries = [...reads, kinds, "SELECT message FROM bottles WHERE id IN ('a hidden zero', '5,000 line breaks') ORDER BY id"];
+  const back = restore(sql, queries);
+  for (const [i, name] of names.entries()) {
+    assert.deepEqual(await sumRows(back[i]), await sumRows((await env.DB.prepare(reads[i]).all()).results), name);
+  }
+  assert.deepEqual(back.at(-2), (await env.DB.prepare(kinds).all()).results);
+  assert.deepEqual(back.at(-1).map((r) => r.message), [TEXTS["5,000 line breaks"], TEXTS["a hidden zero"]]);
 });
 
 test("the check starts empty every time: a second run would trip over anything left behind", async () => {

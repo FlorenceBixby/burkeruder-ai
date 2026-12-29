@@ -246,7 +246,7 @@ const commands = {
     console.log("The built pages are stamped and have their headings.");
   },
   "site-live": async () => console.log(await site.live(cloudflare())),
-  "site-check": () => report(siteChecks(builtStamp(need("GITHUB_SHA"), readBuilt))),
+  "site-check": async () => report(siteChecks(builtStamp(need("GITHUB_SHA"), readBuilt))),
   "site-put-back": async () => console.log(await putBack(site, process.env.PREVIOUS_ID, cloudflare())),
   "reunion-needed": async () => console.log(`needed=${await reunionNeeded(need("PAGE_SHA"))}`),
   "reunion-live": async () => console.log(await reunion.live(cloudflare())),
