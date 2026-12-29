@@ -25,6 +25,8 @@ jobs:
         run: npx tsc --noEmit
       - name: Typecheck (functions)
         run: npx tsc -p functions --noEmit
+      - name: Typecheck (reunion page)
+        run: npx tsc -p reunion-site --noEmit
       - name: Unit tests
         run: npm test
       - name: Build
