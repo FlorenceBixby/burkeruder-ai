@@ -111,7 +111,7 @@ export default function AdminPage() {
     if (!quiet) setLoading(true);
     if (!authed) say("");
     try {
-      const r = await fetch(`/api/admin?section=${sec}`, { headers: { Authorization: `Bearer ${tok}`, "X-Console": "asks" }, signal: AbortSignal.timeout(30_000) });
+      const r = await fetch(`/api/admin?section=${sec}`, { headers: { Authorization: `Bearer ${tok}` }, signal: AbortSignal.timeout(30_000) });
       if (!r.ok) throw new Error("Unauthorized");
       const d = await r.json() as (CrewItem | BottleItem | LogItem | SubItem)[];
       if (mine !== latest.current) return;
@@ -137,7 +137,7 @@ export default function AdminPage() {
   async function loadModels(tok: string, mine: number) {
     let notes: ModelHealth[] | null = null;
     try {
-      const r = await fetch("/api/admin?section=models", { headers: { Authorization: `Bearer ${tok}`, "X-Console": "asks" } });
+      const r = await fetch("/api/admin?section=models", { headers: { Authorization: `Bearer ${tok}` } });
       if (r.ok) notes = modelNotes(await r.json());
     } catch { /* not loaded */ }
     if (mine === latest.current) setModels(notes);
