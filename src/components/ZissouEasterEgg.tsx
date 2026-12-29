@@ -85,13 +85,13 @@ export default function ZissouEasterEgg() {
             transition={{ duration: 4, times: [0, 0.15, 0.8, 1] }}
             style={{ textAlign: "center", position: "relative", zIndex: 2 }}
           >
-            <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.4em", textTransform: "uppercase", color: "rgba(127,181,176,0.6)", marginBottom: "12px" }}>
+            <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.4em", textTransform: "uppercase", color: "rgba(127,181,176,0.6)", marginBottom: "12px" }}>
               A Ned Plimpton Film
             </div>
             <div style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "clamp(1.6rem, 4vw, 2.8rem)", color: "#F5F0E8", lineHeight: 1.2 }}>
               The Life Aquatic<br/>with Steve Zissou
             </div>
-            <div style={{ marginTop: "16px", fontFamily: "Courier New, monospace", fontSize: "0.55rem", letterSpacing: "0.3em", textTransform: "uppercase", color: "rgba(212,175,55,0.7)" }}>
+            <div style={{ marginTop: "16px", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.3em", textTransform: "uppercase", color: "rgba(212,175,55,0.7)" }}>
               ★ ★ ★
             </div>
           </motion.div>

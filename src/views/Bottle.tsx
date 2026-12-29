@@ -63,7 +63,7 @@ export default function BottlePage() {
 
               <div style={{ display: "grid", gap: "20px" }}>
                 <div>
-                  <label htmlFor="bottle-message" style={{ display: "block", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "6px" }}>
+                  <label htmlFor="bottle-message" style={{ display: "block", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "6px" }}>
                     Your Message * ({message.length}/500)
                   </label>
                   <textarea
@@ -76,7 +76,7 @@ export default function BottlePage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="bottle-author" style={{ display: "block", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "6px" }}>
+                  <label htmlFor="bottle-author" style={{ display: "block", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "6px" }}>
                     Sign it (optional)
                   </label>
                   <input
@@ -89,17 +89,17 @@ export default function BottlePage() {
                 </div>
 
                 {status === "error" && (
-                  <div style={{ padding: "10px 14px", border: "2px solid var(--accent)", color: "var(--accent)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>
+                  <div style={{ padding: "10px 14px", border: "2px solid var(--accent)", color: "var(--accent-text)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>
                     {errorMsg}
                   </div>
                 )}
 
                 {status === "success" ? (
-                  <div style={{ padding: "14px", border: "2px solid var(--seafoam)", color: "var(--seafoam)", fontFamily: "Courier New, monospace", fontSize: "0.7rem", letterSpacing: "0.1em", textAlign: "center" }}>
+                  <div style={{ padding: "14px", border: "2px solid var(--seafoam)", color: "var(--seafoam-text)", fontFamily: "Courier New, monospace", fontSize: "0.7rem", letterSpacing: "0.1em", textAlign: "center" }}>
                     ✓ Message cast into the deep. The captain will review it.
                   </div>
                 ) : (
-                  <button type="submit" disabled={status === "submitting"} style={{ padding: "13px", background: status === "submitting" ? "var(--muted)" : "#C0392B", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.65rem", letterSpacing: "0.25em", textTransform: "uppercase", cursor: status === "submitting" ? "not-allowed" : "pointer" }}>
+                  <button type="submit" disabled={status === "submitting"} style={{ padding: "13px", background: status === "submitting" ? "var(--muted)" : "#C0392B", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.25em", textTransform: "uppercase", cursor: status === "submitting" ? "not-allowed" : "pointer" }}>
                     {status === "submitting" ? "Casting…" : "→ Cast Into the Deep"}
                   </button>
                 )}
@@ -112,7 +112,7 @@ export default function BottlePage() {
         {bottles.length > 0 && (
           <ChapterReveal delay={0.3}>
             <div style={{ marginTop: "72px" }}>
-              <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.3em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "32px", borderBottom: "1px solid var(--border)", paddingBottom: "16px" }}>
+              <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.3em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "32px", borderBottom: "1px solid var(--border)", paddingBottom: "16px" }}>
                 Bottles Found — {bottles.length} recovered
               </div>
               <div style={{ display: "grid", gap: "16px" }}>
@@ -127,7 +127,7 @@ export default function BottlePage() {
                     style={{ background: "var(--card-bg)", border: "2px solid var(--border)", padding: "20px 24px", cursor: "pointer", position: "relative", overflow: "hidden" }}
                   >
                     <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "3px", background: "#C0392B", opacity: 0.6 }} />
-                    <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.55rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "8px" }}>
+                    <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "8px" }}>
                       Bottle #{String(i + 1).padStart(3, "0")} · {b.author ? `Signed — ${b.author}` : "Anonymous"}
                     </div>
                     <AnimatePresence initial={false}>
@@ -149,7 +149,7 @@ export default function BottlePage() {
                           exit={{ opacity: 0 }}
                           style={{ fontFamily: "Courier New, monospace", fontSize: "0.7rem", color: "var(--muted)", margin: 0, letterSpacing: "0.1em" }}
                         >
-                          {b.message.slice(0, 60)}{b.message.length > 60 ? "…" : ""} <span style={{ color: "var(--seafoam)" }}>(click to read)</span>
+                          {b.message.slice(0, 60)}{b.message.length > 60 ? "…" : ""} <span style={{ color: "var(--seafoam-text)" }}>(click to read)</span>
                         </motion.p>
                       )}
                     </AnimatePresence>

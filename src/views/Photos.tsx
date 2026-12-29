@@ -19,7 +19,7 @@ export default function PhotosPage() {
         <ChapterReveal>
           <div style={{ display: "flex", alignItems: "center", gap: "16px", justifyContent: "center", marginBottom: "28px" }}>
             <div style={{ height: "1px", width: "60px", background: "var(--accent)" }} />
-            <span style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.3em", textTransform: "uppercase", color: "var(--accent)" }}>
+            <span style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.3em", textTransform: "uppercase", color: "var(--accent-text)" }}>
               The Darkroom
             </span>
             <div style={{ height: "1px", width: "60px", background: "var(--accent)" }} />
@@ -58,10 +58,10 @@ export default function PhotosPage() {
               { num: "Canon", label: "Instrument of Choice" },
             ].map((s) => (
               <div key={s.label} style={{ flex: 1, background: "var(--card-bg)", padding: "20px 12px", textAlign: "center" }}>
-                <div style={{ fontFamily: "Georgia, serif", fontSize: "1.6rem", fontStyle: "italic", color: "var(--accent)" }}>
+                <div style={{ fontFamily: "Georgia, serif", fontSize: "1.6rem", fontStyle: "italic", color: "var(--accent-text)" }}>
                   {s.num}
                 </div>
-                <div style={{ fontSize: "0.58rem", letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--muted)", marginTop: "4px" }}>
+                <div style={{ fontSize: "0.6875rem", letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--muted)", marginTop: "4px" }}>
                   {s.label}
                 </div>
               </div>
@@ -130,7 +130,7 @@ export default function PhotosPage() {
                     <div style={{
                       position: "absolute", top: "16px", left: "16px", zIndex: 2,
                       background: "var(--red-zissou)", color: "white",
-                      fontSize: "0.55rem", letterSpacing: "0.2em", textTransform: "uppercase",
+                      fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase",
                       padding: "4px 10px", fontFamily: "Courier New, monospace",
                     }}>
                       {album.location}
@@ -139,14 +139,14 @@ export default function PhotosPage() {
                     <div style={{
                       position: "absolute", top: "16px", right: "16px", zIndex: 2,
                       border: "1px solid rgba(255,255,255,0.5)", color: "rgba(255,255,255,0.9)",
-                      fontSize: "0.55rem", letterSpacing: "0.2em", textTransform: "uppercase",
+                      fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase",
                       padding: "4px 10px", fontFamily: "Courier New, monospace",
                     }}>
                       {album.photos.length} frames
                     </div>
                     {/* Bottom text on image */}
                     <div style={{ position: "absolute", bottom: "16px", left: "20px", right: "20px", zIndex: 2 }}>
-                      <div style={{ fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "rgba(255,255,255,0.6)", fontFamily: "Courier New, monospace", marginBottom: "6px" }}>
+                      <div style={{ fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "rgba(255,255,255,0.6)", fontFamily: "Courier New, monospace", marginBottom: "6px" }}>
                         {album.fieldLogNo} — {album.date}
                       </div>
                     </div>
@@ -166,8 +166,8 @@ export default function PhotosPage() {
                     </p>
                     <div style={{
                       marginTop: "20px", display: "flex", alignItems: "center", gap: "8px",
-                      fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase",
-                      color: "var(--accent)", fontFamily: "Courier New, monospace",
+                      fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase",
+                      color: "var(--accent-text)", fontFamily: "Courier New, monospace",
                     }}>
                       <span>Open Album</span>
                       <span>→</span>
@@ -197,7 +197,7 @@ export default function PhotosPage() {
               }}
             >
               <span style={{ fontFamily: "Georgia, serif", fontSize: "2rem", color: "var(--border)" }}>⊕</span>
-              <span style={{ fontSize: "0.65rem", letterSpacing: "0.25em", textTransform: "uppercase" }}>Next Expedition</span>
+              <span style={{ fontSize: "0.6875rem", letterSpacing: "0.25em", textTransform: "uppercase" }}>Next Expedition</span>
               <span style={{ fontSize: "0.85rem", fontFamily: "Georgia, serif", fontStyle: "italic", maxWidth: "200px", lineHeight: 1.6 }}>
                 Currently being planned. Equipment checked. Film loaded.
               </span>
@@ -210,10 +210,10 @@ export default function PhotosPage() {
         borderTop: "2px solid var(--border)", padding: "36px 24px",
         textAlign: "center", background: "var(--card-bg)", marginTop: "80px",
       }}>
-        <div style={{ fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
+        <div style={{ fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
           © {new Date().getFullYear()} Burke Ruder — Austin, Texas — All Rights Reserved
         </div>
-        <div style={{ marginTop: "10px", fontSize: "0.75rem", color: "var(--seafoam)", fontFamily: "Georgia, serif", fontStyle: "italic" }}>
+        <div style={{ marginTop: "10px", fontSize: "0.75rem", color: "var(--seafoam-text)", fontFamily: "Georgia, serif", fontStyle: "italic" }}>
           "I wonder if the snow loves the trees and fields, that it kisses them so gently." — Lewis Carroll
         </div>
       </footer>

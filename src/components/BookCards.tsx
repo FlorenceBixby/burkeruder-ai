@@ -87,16 +87,16 @@ export function ReadBooks({ books }: { books: Book[] }) {
               }}>
                 <span style={{
                   position: "absolute", inset: 0, display: "flex", alignItems: "center",
-                  justifyContent: "center", fontSize: "0.55rem", color: "var(--seafoam-light)",
+                  justifyContent: "center", fontSize: "0.6875rem", color: "var(--seafoam-light)",
                   letterSpacing: "0.12em", textTransform: "uppercase", padding: "10px", textAlign: "center",
                 }}>{book.title}</span>
               </div>
             )}
 
-            <div style={{ fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.04em", color: "var(--fg)", lineHeight: 1.35 }}>
+            <div style={{ fontSize: "0.6875rem", fontWeight: 700, letterSpacing: "0.04em", color: "var(--fg)", lineHeight: 1.35 }}>
               {book.title}
             </div>
-            <div style={{ fontSize: "0.57rem", color: "var(--muted)", marginTop: "3px", fontStyle: "italic" }}>
+            <div style={{ fontSize: "0.6875rem", color: "var(--muted)", marginTop: "3px", fontStyle: "italic" }}>
               {book.author}
             </div>
             {book.rating > 0 && <Stars rating={book.rating} />}
@@ -147,7 +147,7 @@ export function ToReadBooks({ books }: { books: Book[] }) {
             {/* Expedition number */}
             <span style={{
               fontFamily: "Georgia, serif", fontStyle: "italic",
-              fontSize: "0.7rem", color: "var(--seafoam)", minWidth: "24px", marginTop: "1px",
+              fontSize: "0.7rem", color: "var(--seafoam-text)", minWidth: "24px", marginTop: "1px",
             }}>
               {String(i + 1).padStart(2, "0")}.
             </span>
@@ -155,7 +155,7 @@ export function ToReadBooks({ books }: { books: Book[] }) {
               <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--fg)", lineHeight: 1.4 }}>
                 {book.title}
               </div>
-              <div style={{ fontSize: "0.65rem", color: "var(--muted)", marginTop: "3px", fontStyle: "italic" }}>
+              <div style={{ fontSize: "0.6875rem", color: "var(--muted)", marginTop: "3px", fontStyle: "italic" }}>
                 {book.author}
               </div>
             </div>

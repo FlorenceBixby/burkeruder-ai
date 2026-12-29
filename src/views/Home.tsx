@@ -33,7 +33,7 @@ export default function Home() {
         <div style={{ overflow: "hidden", width: "100%", position: "absolute", top: "70px", borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)", padding: "6px 0", background: "var(--card-bg)" }}>
           <div className="marquee-track" style={{ gap: "48px" }}>
             {Array(8).fill(null).map((_, i) => (
-              <span key={i} style={{ fontSize: "0.65rem", letterSpacing: "0.25em", textTransform: "uppercase", color: "var(--muted)", paddingRight: "48px" }}>
+              <span key={i} style={{ fontSize: "0.6875rem", letterSpacing: "0.25em", textTransform: "uppercase", color: "var(--muted)", paddingRight: "48px" }}>
                 ◆ voracious reader ◆ canon photographer ◆ digital tinkerer ◆ cyber defender ◆ austin local ◆ curious by nature ◆ system thinker ◆ contraption builder ◆ team zissou ◆ threat vector enthusiast ◆ submarine optimist ◆ perpetual student ◆ cloud navigator ◆ field notes keeper
               </span>
             ))}
@@ -131,7 +131,7 @@ export default function Home() {
 
             {/* Pull quote top */}
             <div style={{ textAlign: "center", marginBottom: "28px" }}>
-              <span style={{ fontFamily: "Georgia, serif", fontSize: "3rem", color: "var(--seafoam)", lineHeight: 0.8, display: "block" }}>"</span>
+              <span style={{ fontFamily: "Georgia, serif", fontSize: "3rem", color: "var(--seafoam-text)", lineHeight: 0.8, display: "block" }}>"</span>
             </div>
 
             <p style={{ lineHeight: 1.9, fontSize: "1rem", color: "var(--fg)", marginBottom: "20px" }}>
@@ -159,7 +159,7 @@ export default function Home() {
             </p>
 
             <div style={{ textAlign: "center", marginTop: "28px" }}>
-              <span style={{ fontFamily: "Georgia, serif", fontSize: "3rem", color: "var(--seafoam)", lineHeight: 0.8, display: "block", transform: "rotate(180deg)" }}>"</span>
+              <span style={{ fontFamily: "Georgia, serif", fontSize: "3rem", color: "var(--seafoam-text)", lineHeight: 0.8, display: "block", transform: "rotate(180deg)" }}>"</span>
             </div>
           </div>
         </ChapterReveal>
@@ -184,10 +184,10 @@ export default function Home() {
                 padding: "28px 16px",
                 textAlign: "center",
               }}>
-                <div style={{ fontFamily: "Georgia, serif", fontSize: "2rem", fontStyle: "italic", color: "var(--accent)" }}>
+                <div style={{ fontFamily: "Georgia, serif", fontSize: "2rem", fontStyle: "italic", color: "var(--accent-text)" }}>
                   {stat.num}
                 </div>
-                <div style={{ fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginTop: "6px" }}>
+                <div style={{ fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginTop: "6px" }}>
                   {stat.label}
                 </div>
               </div>
@@ -240,10 +240,10 @@ export default function Home() {
                 >
                   <span style={{ fontSize: "1.3rem", flexShrink: 0 }}>{item.icon}</span>
                   <div>
-                    <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--fg)" }}>{item.label}</div>
-                    <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", color: "var(--muted)", marginTop: "2px" }}>{item.desc}</div>
+                    <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--fg)" }}>{item.label}</div>
+                    <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", color: "var(--muted)", marginTop: "2px" }}>{item.desc}</div>
                   </div>
-                  <span style={{ marginLeft: "auto", color: "var(--seafoam)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>→</span>
+                  <span style={{ marginLeft: "auto", color: "var(--seafoam-text)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>→</span>
                 </a>
               ))}
             </div>
@@ -335,14 +335,14 @@ export default function Home() {
             ].map((item) => (
               <div key={item.num} style={{ background: "var(--card-bg)", padding: "28px 32px", position: "relative" }}>
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "12px" }}>
-                  <span style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "2rem", color: "#C0392B", lineHeight: 1, opacity: 0.6 }}>
+                  <span style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "2rem", color: "var(--accent-text)", lineHeight: 1, opacity: 0.6 }}>
                     {item.num}
                   </span>
-                  <span style={{ fontFamily: "Courier New, monospace", fontSize: "0.48rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--seafoam)", border: "1px solid var(--seafoam)", padding: "2px 8px", opacity: 0.7, flexShrink: 0 }}>
+                  <span style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--seafoam-text)", border: "1px solid var(--seafoam)", padding: "2px 8px", opacity: 0.7, flexShrink: 0 }}>
                     {item.tag}
                   </span>
                 </div>
-                <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.62rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--fg)", marginBottom: "8px" }}>
+                <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--fg)", marginBottom: "8px" }}>
                   {item.label}
                 </div>
                 <div style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "0.82rem", color: "var(--muted)", lineHeight: 1.7 }}>
@@ -361,10 +361,10 @@ export default function Home() {
         textAlign: "center",
         background: "var(--card-bg)",
       }}>
-        <div style={{ fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
+        <div style={{ fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
           © {new Date().getFullYear()} Burke Ruder — Austin, Texas — All Rights Reserved
         </div>
-        <div style={{ marginTop: "8px", fontSize: "0.7rem", color: "var(--seafoam)", fontFamily: "Georgia, serif", fontStyle: "italic" }}>
+        <div style={{ marginTop: "8px", fontSize: "0.7rem", color: "var(--seafoam-text)", fontFamily: "Georgia, serif", fontStyle: "italic" }}>
           "You know, I haven't ridden in a submarine since the war." — Steve Zissou
         </div>
       </footer>

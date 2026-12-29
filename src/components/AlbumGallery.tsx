@@ -59,7 +59,7 @@ export default function AlbumGallery({ album }: { album: Album }) {
         <ChapterReveal>
           <a href="/photos/" style={{
             textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "8px",
-            fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase",
+            fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase",
             color: "var(--muted)", fontFamily: "Courier New, monospace", marginBottom: "40px",
             transition: "color 0.2s",
           }}>
@@ -70,7 +70,7 @@ export default function AlbumGallery({ album }: { album: Album }) {
         <ChapterReveal delay={0.05}>
           <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "20px" }}>
             <div style={{ height: "1px", width: "40px", background: "var(--accent)" }} />
-            <span style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.3em", textTransform: "uppercase", color: "var(--accent)" }}>
+            <span style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.3em", textTransform: "uppercase", color: "var(--accent-text)" }}>
               {album.fieldLogNo}
             </span>
           </div>
@@ -112,8 +112,8 @@ export default function AlbumGallery({ album }: { album: Album }) {
               { label: "Frames", val: String(album.photos.length) },
             ].map((m) => (
               <div key={m.label} style={{ flex: "1 1 100px", background: "var(--card-bg)", padding: "16px 12px", textAlign: "center" }}>
-                <div style={{ fontFamily: "Georgia, serif", fontSize: "0.9rem", fontStyle: "italic", color: "var(--accent)" }}>{m.val}</div>
-                <div style={{ fontSize: "0.55rem", letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--muted)", marginTop: "3px" }}>{m.label}</div>
+                <div style={{ fontFamily: "Georgia, serif", fontSize: "0.9rem", fontStyle: "italic", color: "var(--accent-text)" }}>{m.val}</div>
+                <div style={{ fontSize: "0.6875rem", letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--muted)", marginTop: "3px" }}>{m.label}</div>
               </div>
             ))}
           </div>
@@ -158,7 +158,7 @@ export default function AlbumGallery({ album }: { album: Album }) {
               />
               <div style={{
                 position: "absolute", bottom: "8px", right: "10px",
-                fontSize: "0.5rem", letterSpacing: "0.15em", color: "rgba(255,255,255,0.55)",
+                fontSize: "0.6875rem", letterSpacing: "0.15em", color: "rgba(255,255,255,0.55)",
                 fontFamily: "Courier New, monospace", textTransform: "uppercase",
               }}>
                 {String(i + 1).padStart(2, "0")} / {album.photos.length}
@@ -257,7 +257,7 @@ export default function AlbumGallery({ album }: { album: Album }) {
                   style={{ maxWidth: "100%", maxHeight: "80vh", width: "auto", height: "auto", objectFit: "contain", border: "2px solid rgba(255,255,255,0.08)" }}
                 />
                 <div style={{
-                  marginTop: "16px", fontSize: "0.6rem", letterSpacing: "0.25em",
+                  marginTop: "16px", fontSize: "0.6875rem", letterSpacing: "0.25em",
                   textTransform: "uppercase", color: "rgba(255,255,255,0.4)", fontFamily: "Courier New, monospace",
                 }}>
                   Frame {String(lightboxIdx + 1).padStart(2, "0")} of {album.photos.length} — {album.title} — {album.date}
@@ -272,10 +272,10 @@ export default function AlbumGallery({ album }: { album: Album }) {
         borderTop: "2px solid var(--border)", padding: "36px 24px",
         textAlign: "center", background: "var(--card-bg)",
       }}>
-        <div style={{ fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
+        <div style={{ fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
           © {new Date().getFullYear()} Burke Ruder — Austin, Texas — All Rights Reserved
         </div>
-        <div style={{ marginTop: "10px", fontSize: "0.75rem", color: "var(--seafoam)", fontFamily: "Georgia, serif", fontStyle: "italic" }}>
+        <div style={{ marginTop: "10px", fontSize: "0.75rem", color: "var(--seafoam-text)", fontFamily: "Georgia, serif", fontStyle: "italic" }}>
           "A photograph is a secret about a secret. The more it tells you, the less you know." — Diane Arbus
         </div>
       </footer>

@@ -69,7 +69,7 @@ export default function UpdatesPage() {
             {DISPATCHES.map((d) => (
               <div key={d.label} style={{ background: "var(--card-bg)", padding: "20px" }}>
                 <div style={{ fontSize: "1.4rem", marginBottom: "8px" }}>{d.icon}</div>
-                <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--accent)", marginBottom: "4px" }}>{d.label}</div>
+                <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--accent-text)", marginBottom: "4px" }}>{d.label}</div>
                 <div style={{ fontSize: "0.72rem", color: "var(--muted)", lineHeight: 1.6, fontFamily: "Courier New, monospace" }}>{d.desc}</div>
               </div>
             ))}
@@ -87,7 +87,7 @@ export default function UpdatesPage() {
               <p style={{ color: "var(--muted)", marginTop: "12px", fontSize: "0.78rem", lineHeight: 1.8, fontFamily: "Courier New, monospace" }}>
                 A confirmation has been dispatched to your email. Click the link aboard to confirm your berth.
               </p>
-              <p style={{ marginTop: "20px", fontFamily: "Georgia, serif", fontStyle: "italic", color: "var(--seafoam)", fontSize: "0.85rem" }}>
+              <p style={{ marginTop: "20px", fontFamily: "Georgia, serif", fontStyle: "italic", color: "var(--seafoam-text)", fontSize: "0.85rem" }}>
                 "It doesn't matter — it's in the past." — Steve Zissou
               </p>
             </motion.div>
@@ -99,16 +99,16 @@ export default function UpdatesPage() {
                 <div style={{ position: "absolute", inset: "6px", border: "1px solid var(--border)", pointerEvents: "none", opacity: 0.35 }} />
                 <div style={{ display: "grid", gap: "24px" }}>
                   <div>
-                    <label htmlFor="updates-name" style={{ display: "block", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "6px" }}>Full Name *</label>
+                    <label htmlFor="updates-name" style={{ display: "block", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "6px" }}>Full Name *</label>
                     <input id="updates-name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} style={INPUT} placeholder="e.g. Klaus Daimler" />
                   </div>
                   <div>
-                    <label htmlFor="updates-email" style={{ display: "block", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "6px" }}>Email Address *</label>
+                    <label htmlFor="updates-email" style={{ display: "block", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "6px" }}>Email Address *</label>
                     <input id="updates-email" autoComplete="email" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} style={INPUT} placeholder="you@example.com" />
                   </div>
 
                   {status === "error" && (
-                    <div style={{ padding: "12px 16px", border: "2px solid var(--accent)", color: "var(--accent)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>
+                    <div style={{ padding: "12px 16px", border: "2px solid var(--accent)", color: "var(--accent-text)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>
                       {errorMsg}
                     </div>
                   )}
@@ -118,7 +118,7 @@ export default function UpdatesPage() {
                   </button>
                 </div>
               </div>
-              <p style={{ marginTop: "16px", fontSize: "0.6rem", color: "var(--muted)", fontFamily: "Courier New, monospace", letterSpacing: "0.1em", textAlign: "center" }}>
+              <p style={{ marginTop: "16px", fontSize: "0.6875rem", color: "var(--muted)", fontFamily: "Courier New, monospace", letterSpacing: "0.1em", textAlign: "center" }}>
                 One dispatch per month. No tracking. Unsubscribe anytime.
               </p>
             </form>

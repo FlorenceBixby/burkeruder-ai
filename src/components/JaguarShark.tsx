@@ -56,7 +56,7 @@ export default function JaguarShark() {
       >
         <span style={{
           fontFamily: "Courier New, monospace",
-          fontSize: "0.65rem",
+          fontSize: "0.6875rem",
           fontWeight: 700,
           letterSpacing: "0.3em",
           textTransform: "uppercase",
@@ -221,7 +221,7 @@ export default function JaguarShark() {
         <span style={{
           display: "block",
           marginTop: "14px",
-          fontSize: "0.58rem",
+          fontSize: "0.6875rem",
           letterSpacing: "0.28em",
           textTransform: "uppercase",
           color: "rgba(127, 181, 176, 0.35)",
