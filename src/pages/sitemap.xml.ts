@@ -1,3 +1,4 @@
+/// <reference types="astro/client" />
 // Every page a visitor can reach: the files in this folder, plus one page per album.
 import type { APIRoute } from "astro";
 import { albums } from "../lib/photos";
