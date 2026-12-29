@@ -73,6 +73,22 @@ CREATE TABLE IF NOT EXISTS reunion_rsvps (
   attendees TEXT
 );
 
+-- The earlier version of a ballot, kept each time it is changed.
+CREATE TABLE IF NOT EXISTS reunion_rsvp_history (
+  history_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ballot_id TEXT NOT NULL,
+  name_key TEXT NOT NULL,
+  name TEXT NOT NULL,
+  household TEXT,
+  party_size INTEGER NOT NULL,
+  picks TEXT NOT NULL,
+  note TEXT,
+  attendees TEXT,
+  filed_at TEXT,
+  replaced_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS reunion_rsvp_history_ballot ON reunion_rsvp_history (ballot_id);
+
 -- Hard spend caps: one row per service per day ("d:YYYY-MM-DD") and per month ("m:YYYY-MM").
 CREATE TABLE IF NOT EXISTS spend_counters (
   service TEXT NOT NULL,
