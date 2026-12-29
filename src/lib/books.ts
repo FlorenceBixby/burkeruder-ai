@@ -7,11 +7,13 @@ export interface Book {
   link?: string;
 }
 
-async function fetchShelf(shelf: string): Promise<Book[]> {
+/** The books on a shelf, or null when the list can't be loaded. */
+async function fetchShelf(shelf: string): Promise<Book[] | null> {
   const url = `https://www.goodreads.com/review/list_rss/17449496?shelf=${shelf}&per_page=50&sort=date_read`;
   try {
     const res = await fetch(url); // runs at build time
-    const xml = await res.text();
+    const xml = res.ok ? await res.text() : "";
+    if (!/<rss\b/.test(xml)) throw new Error(`answered ${res.status} without a list`);
 
     const items = xml.match(/<item>([\s\S]*?)<\/item>/g) || [];
     return items.map((item) => {
@@ -31,15 +33,16 @@ async function fetchShelf(shelf: string): Promise<Book[]> {
 
       return { title, author, rating, dateRead, imageUrl, link };
     }).filter((b) => b.title);
-  } catch {
-    return [];
+  } catch (e) {
+    console.warn(`books: the "${shelf}" shelf ${e instanceof Error ? e.message : "failed"}`);
+    return null;
   }
 }
 
-export async function getReadBooks(): Promise<Book[]> {
+export async function getReadBooks(): Promise<Book[] | null> {
   return fetchShelf("read");
 }
 
-export async function getToReadBooks(): Promise<Book[]> {
+export async function getToReadBooks(): Promise<Book[] | null> {
   return fetchShelf("to-read");
 }
