@@ -17,7 +17,7 @@ async function console_(t, post = () => Response.json({ success: true, message: 
   t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 1) });
   const sent = [];
   const page = open(t, (section, request) => {
-    if (request?.method !== "POST") return Response.json(lists[section]);
+    if (request?.method !== "POST") return typeof lists[section] === "function" ? lists[section]() : Response.json(lists[section]);
     sent.push({ section, ...JSON.parse(request.body) });
     return post(section);
   });
@@ -28,10 +28,10 @@ async function console_(t, post = () => Response.json({ success: true, message: 
 }
 
 const REMOVING = [
-  { tab: "Pending Crew", button: "✕ Reject", names: "Ned", confirm: "Reject", sends: { section: "crew", id: "1", action: "reject" } },
-  { tab: "Approved Crew", button: "✕ Remove", names: "Eleanor", confirm: "Remove", sends: { section: "approved-crew", id: "3", action: "remove" } },
-  { tab: "Pending Bottles", button: "✕ Deep Six", names: "A message about a shark", confirm: "Deep Six", sends: { section: "bottles", id: "4", action: "reject" } },
-  { tab: "Captain's Log", button: "Delete", names: "Fair winds", confirm: "Delete", sends: { section: "log", id: "5", action: "delete" } },
+  { tab: "Pending Crew", button: "✕ Reject", names: "Ned", confirm: "Reject", sends: { section: "crew", id: "1", action: "reject" , asked: true } },
+  { tab: "Approved Crew", button: "✕ Remove", names: "Eleanor", confirm: "Remove", sends: { section: "approved-crew", id: "3", action: "remove" , asked: true } },
+  { tab: "Bottles", button: "✕ Deep Six", names: "A message about a shark", confirm: "Deep Six", sends: { section: "bottles", id: "4", action: "reject" , asked: true } },
+  { tab: "Captain's Log", button: "Delete", names: "Fair winds", confirm: "Delete", sends: { section: "log", id: "5", action: "delete" , asked: true } },
 ];
 
 test("everything that removes something asks first, and names it", async (t) => {
@@ -109,7 +109,7 @@ test("a list that has just appeared ignores action clicks for a moment", async (
   t.mock.timers.tick(400);
   await page.click("✕ Remove");
   assert.equal(page.question(), null);
-  t.mock.timers.tick(200);
+  t.mock.timers.tick(600);
   await page.click("✕ Remove");
   assert.ok(page.question());
 });
@@ -126,7 +126,7 @@ test("an action that finishes after a tab change doesn't bring the old tab back"
   const slow = held();
   const page = await console_(t, () => slow.reply);
   await page.click("✓ Approve");
-  await page.go("Pending Bottles");
+  await page.go("Bottles");
   slow.send(Response.json({ success: true, position: 7 }));
   await SETTLE();
   assert.ok(page.shown().includes("A message about a shark"), page.shown());
@@ -162,6 +162,95 @@ test("a failed model check also shows above the list, in a space that is always 
     assert.ok(slot.props.style.minHeight, "room is kept for it");
     t.mock.timers.reset();
   }
+});
+
+test("the question tells apart two people with the same name, and shows unseen characters", async (t) => {
+  const twins = [
+    { id: "7", name: "Ned", role: "Intern", email: "ned@one.example", created_at: "2026-12-01" },
+    { id: "8", name: "Ned", role: "Pilot\u202e", email: "ned@two.example", created_at: "2026-12-02" },
+  ];
+  const page = await console_(t, undefined, { ...LISTS, crew: twins });
+  await page.click("✕ Reject");
+  assert.ok(page.question().includes("Intern · ned@one.example"), page.question());
+  await page.reply("Cancel");
+  page.rest();
+  const second = nodes(page.render()).filter((n) => n.type === "button" && words(n) === "✕ Reject")[1];
+  second.props.onClick({ clientY: 0 });
+  assert.ok(page.question().includes("Pilot[U+202E] · ned@two.example"), page.question());
+  await page.reply("Cancel");
+  page.rest();
+  await page.go("Captain's Log");
+  await page.click("Delete");
+  assert.ok(page.question().includes("All well."), page.question());
+});
+
+test("a published bottle can be taken down, after the same question", async (t) => {
+  const shown = [{ id: "9", message: "A published note", approved: 1, created_at: "2026-12-01" }];
+  const page = await console_(t, undefined, { ...LISTS, bottles: shown });
+  await page.go("Bottles");
+  assert.ok(!page.shown().includes("Surface"));
+  await page.click("✕ Take down");
+  assert.ok(page.question().includes("A published note"));
+  page.rest();
+  await page.reply("Take down");
+  assert.deepEqual(page.sent, [{ section: "bottles", id: "9", action: "remove", asked: true }]);
+});
+
+test("the page says it asks, each time it loads a list", async (t) => {
+  const page = await console_(t);
+  const real = globalThis.fetch;
+  const said = [];
+  globalThis.fetch = (url, request) => { said.push(request.headers["X-Console"]); return real(url, request); };
+  await page.go("Bottles");
+  assert.deepEqual(said, ["asks", "asks"]);
+});
+
+test("quick clicks keep being ignored until they stop", async (t) => {
+  const page = await console_(t);
+  await page.click("✓ Approve");
+  for (let i = 0; i < 5; i++) {
+    t.mock.timers.tick(250);
+    await page.click("✓ Approve");
+  }
+  assert.equal(page.sent.length, 1);
+  page.rest();
+  await page.click("✓ Approve");
+  assert.equal(page.sent.length, 2);
+});
+
+test("a list that comes back after a tab fails to load also waits", async (t) => {
+  const page = await console_(t, undefined, { ...LISTS, bottles: () => new Response("no", { status: 500 }) });
+  await page.click("Bottles");
+  await page.click("✓ Approve");
+  assert.deepEqual(page.sent, []);
+  page.rest();
+  await page.click("✓ Approve");
+  assert.equal(page.sent.length, 1);
+});
+
+test("the result stays when the list can't be reloaded, and the buttons come back", async (t) => {
+  let fine = true;
+  const page = await console_(t, () => { fine = false; return Response.json({ success: true, position: 7 }); },
+    { ...LISTS, crew: () => (fine ? Response.json(TWO) : new Response("no", { status: 500 })) });
+  await page.click("✓ Approve");
+  assert.ok(page.shown().includes("Approved — position #7 The list couldn't be reloaded."), page.shown());
+  page.rest();
+  await new Promise((done) => setTimeout(done, 600));
+  const approve = nodes(page.render()).find((n) => n.type === "button" && words(n) === "✓ Approve");
+  assert.equal(approve.props["aria-disabled"], false);
+});
+
+test("a key held down presses a button once", async (t) => {
+  const page = await console_(t);
+  const { onKeyDown } = page.render().props;
+  const stopped = (key, repeat, tagName) => {
+    let is = false;
+    onKeyDown({ key, repeat, target: { tagName }, preventDefault: () => { is = true; } });
+    return is;
+  };
+  assert.equal(stopped("Enter", true, "BUTTON"), true);
+  assert.equal(stopped("Enter", false, "BUTTON"), false);
+  assert.equal(stopped("Enter", true, "TEXTAREA"), false, "new lines can still be held");
 });
 
 test("a scrollbar coming or going doesn't move the console", () => {

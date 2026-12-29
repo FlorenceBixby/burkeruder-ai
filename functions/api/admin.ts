@@ -8,6 +8,13 @@ interface Env { DB: D1Database; PHOTOS: R2Bucket; ADMIN_TOKEN: string; }
 // Same-origin only: the admin page is served from this site, so no CORS headers are sent.
 const CORS = { "Cache-Control": "no-store" };
 
+// A removal must say it was asked about. A page from before that wipes the refusal's message as it
+// reloads the list, so the refusal also makes its reloads fail for a short while, which such a page
+// does show. A page that asks says so with each load, and is not affected.
+const REMOVALS = ["reject", "remove", "delete"];
+const RELOAD = "Reload this page and try again.";
+const MARK = "admin_reload=1; Max-Age=30; Path=/api/admin; HttpOnly; Secure; SameSite=Strict";
+
 export const onRequest: PagesFunction<Env> = async (context) => {
   const { request, env } = context;
   const url = new URL(request.url);
@@ -19,6 +26,9 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   const section = url.searchParams.get("section") ?? "crew";
 
   if (request.method === "GET") {
+    if (request.headers.get("X-Console") !== "asks" && /(^|;\s*)admin_reload=1(;|$)/.test(request.headers.get("Cookie") ?? "")) {
+      return Response.json({ message: RELOAD }, { status: 409, headers: CORS });
+    }
     if (section === "crew") {
       const { results } = await env.DB.prepare(
         "SELECT id, name, role, site_url, photo_key, bio, email, twitter, github, linkedin, discord, instagram, created_at FROM crew WHERE approved = 0 ORDER BY created_at DESC"
@@ -34,7 +44,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     }
     if (section === "bottles") {
       const { results } = await env.DB.prepare(
-        "SELECT id, message, author, created_at FROM bottles WHERE approved = 0 ORDER BY created_at DESC"
+        "SELECT id, message, author, approved, created_at FROM bottles ORDER BY approved, created_at DESC"
       ).all();
       return Response.json(results, { headers: CORS });
     }
@@ -59,8 +69,12 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     const changes = async (sql: string, id: unknown) => ((await env.DB.prepare(sql).bind(id).run()).meta?.changes ?? 0) > 0;
     const nothing = () => Response.json({ message: "Nothing changed: it was already dealt with." }, { status: 409, headers: CORS });
 
-    const body = await readJson(request) as { id?: string; action?: string; day?: number; title?: string; body?: string; published?: boolean } | null;
+    const body = await readJson(request) as { id?: string; action?: string; day?: number; title?: string; body?: string; published?: boolean; asked?: boolean } | null;
     if (!body) return Response.json({ error: "Could not read that request." }, { status: 400, headers: CORS });
+
+    if (REMOVALS.includes(body.action ?? "") && body.asked !== true) {
+      return Response.json({ message: RELOAD }, { status: 409, headers: { ...CORS, "Set-Cookie": MARK } });
+    }
 
     if (section === "crew" || section === "approved-crew") {
       const { id, action } = body;
@@ -79,10 +93,13 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       const { id, action } = body;
       if (action === "approve") {
         if (!(await changes("UPDATE bottles SET approved = 1 WHERE id = ? AND approved = 0", id))) return nothing();
-      } else if (action === "reject") {
-        if (!(await changes("DELETE FROM bottles WHERE id = ? AND approved = 0", id))) return nothing();
+        return Response.json({ success: true }, { headers: CORS });
       }
-      return Response.json({ success: true }, { headers: CORS });
+      // "reject" throws away a waiting bottle; "remove" takes down a published one.
+      if (action === "reject" || action === "remove") {
+        if (!(await changes(`DELETE FROM bottles WHERE id = ? AND approved = ${action === "remove" ? 1 : 0}`, id))) return nothing();
+        return Response.json({ success: true }, { headers: CORS });
+      }
     }
 
     if (section === "log") {

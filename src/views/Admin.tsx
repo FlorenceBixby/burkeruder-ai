@@ -8,7 +8,7 @@ type Section = "crew" | "approved-crew" | "bottles" | "log" | "subscribers";
 const SECTION_LABELS: Record<Section, string> = {
   crew: "Pending Crew",
   "approved-crew": "Approved Crew",
-  bottles: "Pending Bottles",
+  bottles: "Bottles",
   log: "Captain's Log",
   subscribers: "Subscribers",
 };
@@ -35,10 +35,16 @@ const SAID_MS = 8000;
 // Read only in handlers; outside the page so that lint can tell.
 const now = () => Date.now();
 
-interface Removal { title: string; item: string; verb: string; section: Section; id: string; action: string; }
+// The start of a longer text, on one line, with anything unseen still shown.
+const firstWords = (text: string) => {
+  const line = text.replace(/[\r\n\t]+/g, " ");
+  return visible(line.length > 80 ? `${line.slice(0, 80)}…` : line);
+};
+
+interface Removal { detail?: string; title: string; item: string; verb: string; section: Section; id: string; action: string; }
 
 interface CrewItem extends LinkFields { id: string; name: string; role: string; bio?: string; email?: string; photo_key?: string; photo_checked?: boolean; position?: number; created_at: string; }
-interface BottleItem { id: string; message: string; author?: string; created_at: string; }
+interface BottleItem { id: string; message: string; author?: string; approved?: number; created_at: string; }
 interface LogItem { id: string; day: number; title: string; body: string; published: number; created_at: string; }
 interface SubItem { id: string; name: string; email: string; confirmed: number; created_at: string; }
 
@@ -65,11 +71,28 @@ export default function AdminPage() {
   const running = useRef(false); // an action is on its way
   const shownAt = useRef(0);
   const askedAt = useRef(0);
+  const restTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const readyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const saidTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [busy, setBusy] = useState(false);
   const [question, setQuestion] = useState<(Removal & { top: boolean; ready: boolean }) | null>(null);
 
-  const held = () => running.current || now() - shownAt.current < REST_MS;
+  const resting = () => now() - shownAt.current < REST_MS;
+
+  function rest() {
+    shownAt.current = now();
+    setBusy(true);
+    clearTimeout(restTimer.current);
+    restTimer.current = setTimeout(() => setBusy(running.current), REST_MS + 20);
+  }
+
+  // Whether a click on an action is to be ignored. One that comes during the pause starts it again.
+  function ignored() {
+    if (running.current) return true;
+    if (!resting()) return false;
+    rest();
+    return true;
+  }
 
   function say(text: string, stays = false) {
     clearTimeout(saidTimer.current);
@@ -88,21 +111,22 @@ export default function AdminPage() {
     if (!quiet) setLoading(true);
     if (!authed) say("");
     try {
-      const r = await fetch(`/api/admin?section=${sec}`, { headers: { Authorization: `Bearer ${tok}` }, signal: AbortSignal.timeout(30_000) });
+      const r = await fetch(`/api/admin?section=${sec}`, { headers: { Authorization: `Bearer ${tok}`, "X-Console": "asks" }, signal: AbortSignal.timeout(30_000) });
       if (!r.ok) throw new Error("Unauthorized");
       const d = await r.json() as (CrewItem | BottleItem | LogItem | SubItem)[];
       if (mine !== latest.current) return;
       setData(d);
       setAuthed(true);
       setSection(sec);
-      shownAt.current = now();
-      setBusy(true);
-      setTimeout(() => setBusy(held()), REST_MS + 20);
+      rest();
       void loadModels(tok, mine); // The list doesn't wait for these.
     } catch {
       if (mine === latest.current) {
         wanted.current = section;
-        say(authed ? "The list couldn't be loaded." : "Access denied.", !authed); // at sign-in it stays
+        if (authed) rest(); // the old list is what is on screen again
+        // After an action, the caller says this next to the result.
+        if (!quiet) say(authed ? "The list couldn't be loaded." : "Access denied.", !authed); // at sign-in it stays
+        return false;
       }
     } finally {
       if (mine === latest.current) setLoading(false);
@@ -113,7 +137,7 @@ export default function AdminPage() {
   async function loadModels(tok: string, mine: number) {
     let notes: ModelHealth[] | null = null;
     try {
-      const r = await fetch("/api/admin?section=models", { headers: { Authorization: `Bearer ${tok}` } });
+      const r = await fetch("/api/admin?section=models", { headers: { Authorization: `Bearer ${tok}`, "X-Console": "asks" } });
       if (r.ok) notes = modelNotes(await r.json());
     } catch { /* not loaded */ }
     if (mine === latest.current) setModels(notes);
@@ -137,26 +161,33 @@ export default function AdminPage() {
       if (r.ok) worked?.();
     } catch { /* no answer */ }
     say(said);
-    if (wanted.current === sec) await load(sec, token, true);
+    if (wanted.current === sec && (await load(sec, token, true)) === false) say(`${said} The list couldn't be reloaded.`);
     running.current = false;
-    setBusy(held());
+    setBusy(resting());
   }
 
-  function action(sec: Section, id: string, act: string) {
-    if (!held()) void send(sec, { id, action: act }, "Done.");
+  function action(sec: Section, id: string, act: string, asked?: true) {
+    if (!ignored()) void send(sec, { id, action: act, asked }, "Done.");
   }
 
   // Everything that removes something is asked about first.
   function ask(e: React.MouseEvent, removal: Removal) {
-    if (held()) return;
-    askedAt.current = now();
+    if (ignored()) return;
     // The question opens in the other half of the screen from the click.
     setQuestion({ ...removal, top: e.clientY > globalThis.innerHeight / 2, ready: false });
-    setTimeout(() => setQuestion((q) => q && { ...q, ready: true }), REST_MS);
+    pauseYes();
+  }
+
+  // The question's yes waits, and a click while it waits starts the wait again.
+  function pauseYes() {
+    askedAt.current = now();
+    setQuestion((q) => q && { ...q, ready: false });
+    clearTimeout(readyTimer.current);
+    readyTimer.current = setTimeout(() => setQuestion((q) => q && { ...q, ready: true }), REST_MS);
   }
 
   function createLogEntry() {
-    if (!logDay || !logTitle || !logBody || held()) return;
+    if (!logDay || !logTitle || !logBody || ignored()) return;
     void send("log", { day: Number(logDay), title: logTitle, body: logBody, published: true }, "Log entry created.", () => {
       setLogDay(""); setLogTitle(""); setLogBody("");
     });
@@ -210,7 +241,12 @@ export default function AdminPage() {
   const dim: React.CSSProperties = busy ? { opacity: 0.45, cursor: "progress" } : {};
 
   return (
-    <main className="captains-console" style={{ paddingTop: "65px", minHeight: "100vh", padding: "80px 24px 80px" }}>
+    <main
+      className="captains-console"
+      // A key held down presses a button once.
+      onKeyDown={(e) => { if (e.repeat && e.key === "Enter" && (e.target as HTMLElement).tagName === "BUTTON") e.preventDefault(); }}
+      style={{ paddingTop: "65px", minHeight: "100vh", padding: "80px 24px 80px" }}
+    >
       <div style={{ maxWidth: "900px", margin: "0 auto", overflowWrap: "anywhere" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px", flexWrap: "wrap", gap: "16px" }}>
           <h1 style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "2rem", color: "var(--fg)" }}>
@@ -279,7 +315,7 @@ export default function AdminPage() {
                   </div>
                   <div style={{ display: "flex", gap: "10px", flexShrink: 0 }}>
                     <button onClick={() => action(section, m.id, "approve")} aria-disabled={busy} style={{ padding: "8px 18px", background: "#2d6a4f", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", ...dim }}>✓ Approve</button>
-                    <button onClick={(e) => ask(e, { title: "Reject this application?", item: visible(m.name), verb: "Reject", section, id: m.id, action: "reject" })} aria-disabled={busy} style={{ padding: "8px 18px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", ...dim }}>✕ Reject</button>
+                    <button onClick={(e) => ask(e, { title: "Reject this application?", item: visible(m.name), detail: [m.role, m.email].filter(Boolean).map((v) => visible(v!)).join(" · "), verb: "Reject", section, id: m.id, action: "reject" })} aria-disabled={busy} style={{ padding: "8px 18px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", ...dim }}>✕ Reject</button>
                   </div>
                 </div>
               </motion.div>
@@ -313,7 +349,7 @@ export default function AdminPage() {
                       {m.twitter && <div style={{ fontSize: "0.6rem", color: "var(--muted)", marginTop: "2px", fontFamily: "Courier New, monospace" }}>{m.twitter}</div>}
                     </div>
                   </div>
-                  <button onClick={(e) => ask(e, { title: "Remove this crew member?", item: visible(m.name), verb: "Remove", section, id: m.id, action: "remove" })} aria-disabled={busy} style={{ padding: "8px 18px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", flexShrink: 0, ...dim }}>✕ Remove</button>
+                  <button onClick={(e) => ask(e, { title: "Remove this crew member?", item: visible(m.name), detail: [m.role, m.email].filter(Boolean).map((v) => visible(v!)).join(" · "), verb: "Remove", section, id: m.id, action: "remove" })} aria-disabled={busy} style={{ padding: "8px 18px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", flexShrink: 0, ...dim }}>✕ Remove</button>
                 </div>
               </motion.div>
             ))}
@@ -324,7 +360,7 @@ export default function AdminPage() {
         {!loading && section === "bottles" && (
           <div style={{ display: "grid", gap: "16px" }}>
             {bottleData.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "60px", fontFamily: "Courier New, monospace", fontSize: "0.8rem", color: "var(--muted)" }}>No pending bottles.</div>
+              <div style={{ textAlign: "center", padding: "60px", fontFamily: "Courier New, monospace", fontSize: "0.8rem", color: "var(--muted)" }}>No bottles.</div>
             ) : bottleData.map((b) => (
               <motion.div key={b.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ background: "var(--card-bg)", border: "2px solid var(--border)", padding: "24px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px" }}>
@@ -333,9 +369,18 @@ export default function AdminPage() {
                     {b.author && <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", color: "var(--muted)", marginTop: "6px" }}>— {b.author}</div>}
                     <div style={{ fontSize: "0.55rem", color: "var(--muted)", marginTop: "6px", fontFamily: "Courier New, monospace" }}>{new Date(b.created_at).toLocaleString()}</div>
                   </div>
-                  <div style={{ display: "flex", gap: "10px" }}>
-                    <button onClick={() => action(section, b.id, "approve")} aria-disabled={busy} style={{ padding: "8px 18px", background: "#2d6a4f", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", ...dim }}>✓ Surface</button>
-                    <button onClick={(e) => ask(e, { title: "Throw this bottle away?", item: visible(b.message.length > 80 ? `${b.message.slice(0, 80)}…` : b.message) + (b.author ? ` — ${visible(b.author)}` : ""), verb: "Deep Six", section, id: b.id, action: "reject" })} aria-disabled={busy} style={{ padding: "8px 18px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", ...dim }}>✕ Deep Six</button>
+                  <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                    {b.approved ? (
+                      <>
+                        <span style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", color: "var(--muted)", textTransform: "uppercase" }}>Published</span>
+                        <button onClick={(e) => ask(e, { title: "Take this bottle down?", item: firstWords(b.message) + (b.author ? ` — ${visible(b.author)}` : ""), verb: "Take down", section, id: b.id, action: "remove" })} aria-disabled={busy} style={{ padding: "8px 18px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", ...dim }}>✕ Take down</button>
+                      </>
+                    ) : (
+                      <>
+                        <button onClick={() => action(section, b.id, "approve")} aria-disabled={busy} style={{ padding: "8px 18px", background: "#2d6a4f", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", ...dim }}>✓ Surface</button>
+                        <button onClick={(e) => ask(e, { title: "Throw this bottle away?", item: firstWords(b.message) + (b.author ? ` — ${visible(b.author)}` : ""), verb: "Deep Six", section, id: b.id, action: "reject" })} aria-disabled={busy} style={{ padding: "8px 18px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", ...dim }}>✕ Deep Six</button>
+                      </>
+                    )}
                   </div>
                 </div>
               </motion.div>
@@ -384,7 +429,7 @@ export default function AdminPage() {
                       <button onClick={() => action(section, e.id, e.published ? "unpublish" : "publish")} aria-disabled={busy} style={{ padding: "6px 14px", background: e.published ? "#2d4a6a" : "#2d6a4f", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.55rem", letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", ...dim }}>
                         {e.published ? "Unpublish" : "Publish"}
                       </button>
-                      <button onClick={(click) => ask(click, { title: "Delete this log entry?", item: `Day ${e.day} · ${visible(e.title)}`, verb: "Delete", section, id: e.id, action: "delete" })} aria-disabled={busy} style={{ padding: "6px 14px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.55rem", letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", ...dim }}>
+                      <button onClick={(click) => ask(click, { title: "Delete this log entry?", item: `Day ${e.day} · ${visible(e.title)}`, detail: firstWords(e.body), verb: "Delete", section, id: e.id, action: "delete" })} aria-disabled={busy} style={{ padding: "6px 14px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.55rem", letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", ...dim }}>
                         Delete
                       </button>
                     </div>
@@ -438,7 +483,7 @@ export default function AdminPage() {
       {question && (
         <dialog
           ref={openQuestion}
-          onClose={() => { shownAt.current = now(); setQuestion(null); }}
+          onClose={() => { rest(); setQuestion(null); }}
           onMouseDown={(e) => e.preventDefault()}
           aria-labelledby="ask-title"
           aria-describedby="ask-item"
@@ -446,16 +491,18 @@ export default function AdminPage() {
         >
           <h2 id="ask-title" style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "1.3rem" }}>{question.title}</h2>
           <p id="ask-item" style={{ marginTop: "10px", fontFamily: "Courier New, monospace", fontSize: "0.8rem", lineHeight: 1.6 }}>
-            <strong>{question.item}</strong><br />This can't be undone.
+            <strong>{question.item}</strong><br />
+            {question.detail && <>{question.detail}<br /></>}This can't be undone.
           </p>
           <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", marginTop: "20px" }}>
             <button onClick={(e) => e.currentTarget.closest("dialog")?.close()} style={{ padding: "10px 20px", background: "var(--card-bg)", border: "2px solid var(--border)", color: "var(--fg)", fontFamily: "Courier New, monospace", fontSize: "0.7rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer" }}>Cancel</button>
             <button
               aria-disabled={!question.ready}
               onClick={(e) => {
-                if (now() - askedAt.current < REST_MS || held()) return;
+                if (now() - askedAt.current < REST_MS) return pauseYes();
+                if (ignored()) return;
                 const dialog = e.currentTarget.closest("dialog");
-                action(question.section, question.id, question.action);
+                action(question.section, question.id, question.action, true);
                 dialog?.close();
               }}
               style={{ padding: "10px 20px", background: "#6a2d2d", border: "2px solid #6a2d2d", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.7rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", opacity: question.ready ? 1 : 0.45 }}

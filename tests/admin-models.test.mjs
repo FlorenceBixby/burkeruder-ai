@@ -100,7 +100,7 @@ test("an earlier tab's late answer doesn't take the page back", async (t) => {
       return Response.json(section === "models" ? [] : CREW);
     });
     await page.click("Enter");
-    await page.click("Pending Bottles");
+    await page.click("Bottles");
     await page.click("Subscribers");
     slow.send(late());
     await SETTLE();

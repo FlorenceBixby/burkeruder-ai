@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { call, fakeD1 } from "./fake-d1.ts";
 import { performAction, viewAction } from "./crew-action-core.ts";
 import { onRequest as admin } from "../api/admin.ts";
+import { onRequest as bottle } from "../api/bottle.ts";
 
 const SCHEMA = readFileSync(new URL("../../schema.sql", import.meta.url), "utf8");
 const AUTH = { Authorization: "Bearer test-admin-token" };
@@ -19,10 +20,12 @@ function setup() {
   const env = { DB: d1, ADMIN_TOKEN: "test-admin-token" };
   const post = (handler: unknown, path: string, body: object) =>
     call(handler, new Request(`https://burkeruder.ai/api/${path}`, { method: "POST", headers: AUTH, body: JSON.stringify(body) }), env);
-  const act = async (section: string, id: string, action: string) => (await post(admin, `admin?section=${section}`, { id, action })).status;
+  const act = async (section: string, id: string, action: string) => (await post(admin, `admin?section=${section}`, { id, action, asked: true })).status;
+  const get = (section: string, headers: Record<string, string> = {}) =>
+    call(admin, new Request(`https://burkeruder.ai/api/admin?section=${section}`, { headers: { ...AUTH, ...headers } }), env);
   const all = (sql: string) => raw.prepare(sql).all().map((r) => ({ ...(r as object) }));
   const crew = () => all("SELECT id, approved, position FROM crew ORDER BY id");
-  return { d1, raw, post, act, all, crew };
+  return { d1, raw, post, act, get, all, crew };
 }
 
 test("an action applies only to a row still in the state the list showed", async () => {
@@ -58,6 +61,48 @@ test("the same log entry sent twice is kept once", async () => {
   assert.equal(all("SELECT id FROM log_entries").length, 1);
   assert.equal((await post(admin, "admin?section=log", { ...entry, day: 4 })).status, 200);
   assert.equal(all("SELECT id FROM log_entries").length, 2);
+});
+
+test("a removal that wasn't asked about changes nothing, and the next load of that page fails", async () => {
+  const { raw, post, get, all } = setup();
+  raw.exec("INSERT INTO log_entries (id, day, title, body) VALUES ('entry', 1, 'Calm', 'Nothing.')");
+  const rows = () => [all("SELECT * FROM crew"), all("SELECT * FROM bottles"), all("SELECT * FROM log_entries")];
+  const before = rows();
+  for (const [section, id, action] of [["crew", "new", "reject"], ["approved-crew", "old", "remove"], ["bottles", "waiting", "reject"], ["bottles", "shown", "remove"], ["log", "entry", "delete"]]) {
+    const refused = await post(admin, `admin?section=${section}`, { id, action });
+    assert.equal(refused.status, 409);
+    assert.equal(((await refused.json()) as { message: string }).message, "Reload this page and try again.");
+    const cookie = refused.headers.get("Set-Cookie") ?? "";
+    assert.match(cookie, /^admin_reload=1; Max-Age=30; Path=\/api\/admin; HttpOnly; Secure; SameSite=Strict$/);
+    // A page from before has wiped that message by now; its reloads of the list show an error. Two
+    // quick clicks make two reloads, and only the second one counts, so both have to fail.
+    const Cookie = cookie.split(";")[0];
+    assert.equal((await get(section, { Cookie })).status, 409);
+    assert.equal((await get(section, { Cookie })).status, 409);
+    assert.equal((await get(section, { Cookie, "X-Console": "asks" })).status, 200, "a page that asks is let through");
+    assert.equal((await get(section)).status, 200);
+  }
+  assert.deepEqual(rows(), before);
+});
+
+test("bottles: the list holds published ones too, and each name does one thing", async () => {
+  const { post, act, get, all } = setup();
+  const list = (await (await get("bottles")).json()) as Array<{ id: string; approved: number }>;
+  assert.deepEqual(list.map((b) => [b.id, b.approved]), [["waiting", 0], ["shown", 1]]);
+  assert.equal(await act("bottles", "waiting", "remove"), 409, "a waiting one isn't taken down");
+  assert.equal((await post(admin, "admin?section=bottles", { id: "shown", action: "burn", asked: true })).status, 405);
+  assert.equal(await act("bottles", "shown", "remove"), 200);
+  assert.deepEqual(all("SELECT id FROM bottles"), [{ id: "waiting" }]);
+});
+
+test("the public bottle address no longer approves or removes", async () => {
+  const { post, all } = setup();
+  const before = all("SELECT * FROM bottles");
+  for (const action of ["approve", "reject", "anything"]) {
+    assert.equal((await post(bottle, "bottle?action=1", { id: "shown", action })).status, 400);
+    assert.equal((await post(bottle, "bottle?action=1", { id: "waiting", action })).status, 400);
+  }
+  assert.deepEqual(all("SELECT * FROM bottles"), before);
 });
 
 test("emailed links leave a member who has been approved meanwhile", async () => {
