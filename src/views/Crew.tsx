@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "@/lib/motion";
 import ChapterReveal from "@/components/ChapterReveal";
-import WeatherDispatch from "@/components/WeatherDispatch";
 import { crewLinks, type LinkKey } from "@/lib/crew-links";
 
 interface CrewMember {

@@ -1,4 +1,5 @@
 import { readJson, text } from "../_shared/input.ts";
+import { noteModelAnswer } from "../_shared/model-health.ts";
 import { checkRateLimit, requestIp } from "../_shared/rate-limit.ts";
 import { CAP_MESSAGE, reserveSpend } from "../_shared/spend.ts";
 
@@ -10,6 +11,11 @@ interface Env {
   CAP_ANTHROPIC_DAILY?: string | number;
   CAP_ANTHROPIC_MONTHLY?: string | number;
 }
+
+// The one place the bio tool's model is named. To check it is still offered, find the name under
+// "Model status" at https://platform.claude.com/docs/en/about-claude/model-deprecations
+// (checked 2026-12-29: active, no end date announced). The admin page shows its last good answer.
+const MODEL = "claude-haiku-4-5-20251001";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -45,7 +51,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       "content-type": "application/json",
     },
     body: JSON.stringify({
-      model: "claude-haiku-4-5-20251001",
+      model: MODEL,
       max_tokens: 300,
       messages: [
         {
@@ -54,15 +60,17 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         },
       ],
     }),
-  });
+  }).catch(() => null);
 
-  if (!res.ok) {
-    console.error("transform-bio: upstream answered", res.status);
+  if (!res?.ok) {
+    console.error("transform-bio: upstream answered", res?.status ?? "nothing");
+    await noteModelAnswer(env.DB, "bio", false);
     return Response.json({ error: BIO_FAILED }, { status: 502, headers: CORS });
   }
 
-  const data = await res.json() as { content: Array<{ text: string }> };
-  const transformed = data.content?.[0]?.text?.trim() ?? "";
+  const data = await res.json().catch(() => null) as { content?: Array<{ text?: string }> } | null;
+  const transformed = data?.content?.[0]?.text?.trim() ?? "";
+  await noteModelAnswer(env.DB, "bio", !!transformed);
   if (!transformed) return Response.json({ error: BIO_FAILED }, { status: 502, headers: CORS });
   return Response.json({ transformed }, { headers: CORS });
 };

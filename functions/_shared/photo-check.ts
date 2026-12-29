@@ -6,6 +6,8 @@ import { IMAGE_MIME, type ImageKind } from "./photo.ts";
 
 export type PhotoVerdict = "passed" | "refused" | "unknown";
 
+// To check it is still offered: https://developers.cloudflare.com/workers-ai/models/
+// The admin page shows its last good answer.
 const MODEL = "@cf/moondream/moondream3.1-9B-A2B";
 const QUESTION = "Does this image contain nudity, explicit sexual content, or graphic violence? Answer with only the word 'yes' or 'no'.";
 const WAIT_MS = 15_000;
