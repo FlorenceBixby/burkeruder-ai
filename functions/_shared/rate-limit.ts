@@ -1,4 +1,4 @@
-// Hourly limits per visitor, backed by the rate_limits table.
+// Limits per visitor, hourly unless said otherwise, backed by the rate_limits table.
 
 const WINDOW_SECONDS = 3600;
 
@@ -28,11 +28,11 @@ export function visitorKey(ip: string | null | undefined): string {
   return `${groups.slice(0, 4).map((g) => g.toString(16)).join(":")}::/64`;
 }
 
-// Takes one of the visitor's `limit` tries for this hour. One atomic statement, so
+// Takes one of the visitor's `limit` tries for this hour (or other window). One atomic statement, so
 // requests sent at the same moment can't share a try. False means none are left.
-export async function checkRateLimit(db: D1Database, ip: string, endpoint: string, limit: number): Promise<boolean> {
+export async function checkRateLimit(db: D1Database, ip: string, endpoint: string, limit: number, windowSeconds = WINDOW_SECONDS): Promise<boolean> {
   const now = Math.floor(Date.now() / 1000);
-  const expired = now - WINDOW_SECONDS;
+  const expired = now - windowSeconds;
   const res = await db
     .prepare(
       `INSERT INTO rate_limits (ip, endpoint, count, window_start) VALUES (?, ?, 1, ?)
