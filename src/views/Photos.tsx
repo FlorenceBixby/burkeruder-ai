@@ -1,7 +1,7 @@
-import { motion } from "framer-motion";
+import { motion } from "@/lib/motion";
 import ChapterReveal from "@/components/ChapterReveal";
 import FloatingElements from "@/components/FloatingElements";
-import { albums } from "@/lib/photos";
+import { albums, smallPhoto } from "@/lib/photos";
 
 export default function PhotosPage() {
   return (
@@ -113,7 +113,7 @@ export default function PhotosPage() {
                   {/* Cover image */}
                   <div style={{ position: "relative", aspectRatio: "3/2", overflow: "hidden" }}>
                     <img
-                      src={album.coverPhoto}
+                      {...smallPhoto(album.coverPhoto)}
                       alt={album.title}
                       loading="lazy"
                       decoding="async"

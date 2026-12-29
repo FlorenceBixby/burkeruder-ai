@@ -5,6 +5,9 @@ import { getReadBooks, getToReadBooks } from "../lib/books";
 
 const [read, toRead] = await Promise.all([getReadBooks(), getToReadBooks()]);
 ---
-<Layout>
+<Layout
+  title="Books & Field Notes"
+  description="A catalogued expedition through the written word — mostly non-fiction, occasionally fiction, always intentional."
+>
   <Books client:load read={read} toRead={toRead} />
 </Layout>

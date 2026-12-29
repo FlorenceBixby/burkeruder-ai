@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { motion, useInView } from "framer-motion";
+import { motion, useInView, reducedMotion } from "@/lib/motion";
 
 export default function JaguarShark() {
   const ref = useRef(null);
@@ -179,7 +179,8 @@ export default function JaguarShark() {
             <motion.div
               initial={{ x: "105%" }}
               animate={{
-                x: "-105%",
+                // Without motion the shark waits in the middle of the porthole.
+                x: reducedMotion ? "-29%" : "-105%",
                 y: [0, -20, 6, -12, 8, 0],
               }}
               transition={{

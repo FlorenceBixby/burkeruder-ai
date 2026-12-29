@@ -1,10 +1,14 @@
-import { useState, useEffect, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { motion, AnimatePresence } from "@/lib/motion";
 import ChapterReveal from "@/components/ChapterReveal";
-import type { Album } from "@/lib/photos";
+import { smallPhoto, type Album } from "@/lib/photos";
 
 export default function AlbumGallery({ album }: { album: Album }) {
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+
+  const viewer = useRef<HTMLDivElement>(null);
+  const thumbs = useRef<(HTMLButtonElement | null)[]>([]);
+  const lastShown = useRef<number | null>(null);
 
   const closeLightbox = useCallback(() => setLightboxIdx(null), []);
   const prevPhoto = useCallback(() => {
@@ -20,10 +24,24 @@ export default function AlbumGallery({ album }: { album: Album }) {
       if (e.key === "Escape") closeLightbox();
       if (e.key === "ArrowLeft") prevPhoto();
       if (e.key === "ArrowRight") nextPhoto();
+      if (e.key === "Tab") {
+        // Keep Tab inside the open viewer.
+        const buttons = [...(viewer.current?.querySelectorAll("button") ?? [])];
+        const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        e.preventDefault();
+        buttons[(at + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length]?.focus();
+      }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [lightboxIdx, closeLightbox, prevPhoto, nextPhoto]);
+
+  // The keyboard goes into the viewer when it opens, and back to the picture when it closes.
+  useEffect(() => {
+    if (lightboxIdx !== null && lastShown.current === null) viewer.current?.querySelector("button")?.focus();
+    if (lightboxIdx === null && lastShown.current !== null) thumbs.current[lastShown.current]?.focus();
+    lastShown.current = lightboxIdx;
+  }, [lightboxIdx]);
 
   useEffect(() => {
     document.body.style.overflow = lightboxIdx !== null ? "hidden" : "";
@@ -108,8 +126,11 @@ export default function AlbumGallery({ album }: { album: Album }) {
       <section style={{ padding: "clamp(40px, 5vw, 70px) clamp(16px, 4vw, 60px)", maxWidth: "1400px", margin: "0 auto" }}>
         <div className="photo-masonry" style={{ columns: undefined }}>
           {album.photos.map((photo, i) => (
-            <motion.div
+            <motion.button
               key={photo.src}
+              type="button"
+              className="photo-open"
+              ref={(el) => { thumbs.current[i] = el; }}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
@@ -128,10 +149,8 @@ export default function AlbumGallery({ album }: { album: Album }) {
               }}
             >
               <img
-                src={photo.src}
+                {...smallPhoto(photo.src)}
                 alt={photo.alt}
-                width={800}
-                height={600}
                 style={{ width: "100%", height: "auto", display: "block", transition: "transform 0.4s ease" }}
                 className="photo-grid-img"
                 loading="lazy"
@@ -144,7 +163,7 @@ export default function AlbumGallery({ album }: { album: Album }) {
               }}>
                 {String(i + 1).padStart(2, "0")} / {album.photos.length}
               </div>
-            </motion.div>
+            </motion.button>
           ))}
         </div>
       </section>
@@ -154,6 +173,11 @@ export default function AlbumGallery({ album }: { album: Album }) {
         {lightboxIdx !== null && (
           <motion.div
             key="lightbox"
+            ref={viewer}
+            className="photo-viewer"
+            role="dialog"
+            aria-modal="true"
+            aria-label={album.title}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -167,6 +191,8 @@ export default function AlbumGallery({ album }: { album: Album }) {
             }}
           >
             <button
+              type="button"
+              aria-label="Close"
               onClick={closeLightbox}
               style={{
                 position: "absolute", top: "20px", right: "24px",
@@ -181,6 +207,8 @@ export default function AlbumGallery({ album }: { album: Album }) {
             </button>
 
             <button
+              type="button"
+              aria-label="Previous photo"
               onClick={(e) => { e.stopPropagation(); prevPhoto(); }}
               style={{
                 position: "absolute", left: "16px", top: "50%", transform: "translateY(-50%)",
@@ -194,6 +222,8 @@ export default function AlbumGallery({ album }: { album: Album }) {
             </button>
 
             <button
+              type="button"
+              aria-label="Next photo"
               onClick={(e) => { e.stopPropagation(); nextPhoto(); }}
               style={{
                 position: "absolute", right: "16px", top: "50%", transform: "translateY(-50%)",

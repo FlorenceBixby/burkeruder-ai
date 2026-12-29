@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "@/lib/motion";
 import { useEffect, useState } from "react";
 import ChapterReveal from "@/components/ChapterReveal";
 import AgentCard, { type AgentStatusEntry } from "@/components/AgentCard";

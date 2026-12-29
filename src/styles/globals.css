@@ -16,7 +16,7 @@
   --card-bg: #FFFDF8;
   --border: var(--sand);
   --accent: var(--red-zissou);
-  --muted: #8A9BAB;
+  --muted: #5B6C7C;
 }
 
 [data-theme="dark"] {
@@ -250,6 +250,20 @@ body::before {
   transform: scale(1.04);
 }
 
+/* Album pictures are buttons, so they can be opened from the keyboard. */
+.photo-open {
+  appearance: none;
+  font: inherit;
+  padding: 0;
+  width: 100%;
+  text-align: left;
+}
+.photo-open:focus-visible,
+.photo-viewer button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* ── NAVBAR MOBILE ──────────────────────────── */
 /* desktop: show links, hide hamburger */
 .nav-links-desktop { display: flex !important; }
@@ -364,4 +378,13 @@ body::before {
   .crew-dispatch-countdown { margin-top: 10px; }
   .crew-dispatch-countdown-text { font-size: 0.38rem; margin-top: 4px; }
   .crew-dispatch-dismiss { top: 20px; right: 6px; font-size: 0.65rem; padding: 2px 6px; }
+}
+
+/* For visitors who ask their device for less motion (src/lib/motion.ts does the rest). */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
 }

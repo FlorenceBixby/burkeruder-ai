@@ -1,5 +1,14 @@
 import { escapeHtml } from "./html.ts";
 
+// public/_headers covers the site's own pages; these are the same for pages the API makes.
+const HEADERS = {
+  "Content-Type": "text/html;charset=utf-8",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Strict-Transport-Security": "max-age=15552000",
+  "Cache-Control": "no-store",
+};
+
 // Standalone confirmation page for the approve/reject links. `title` and `message`
 // may contain submitted text (an applicant's name), so both are escaped here.
 export function renderActionPage(title: string, message: string, color: string): Response {
@@ -18,7 +27,7 @@ export function renderActionPage(title: string, message: string, color: string):
       <a href="https://burkeruder.ai/crew" style="display:inline-block;margin-top:32px;padding:10px 24px;border:2px solid #ddd;font-family:'Courier New',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#555;text-decoration:none;">View the Manifest</a>
     </div>
     </body></html>`,
-    { headers: { "Content-Type": "text/html;charset=utf-8", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" } }
+    { headers: HEADERS }
   );
 }
 
@@ -50,6 +59,6 @@ export function renderConfirmPage(opts: {
       </form>
     </div>
     </body></html>`,
-    { headers: { "Content-Type": "text/html;charset=utf-8", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" } }
+    { headers: HEADERS }
   );
 }

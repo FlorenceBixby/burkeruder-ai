@@ -1,3 +1,11 @@
+import sizes from "./photo-sizes.json";
+
+/** The small copy of an album picture, and its size (scripts/images.mjs makes both). */
+export function smallPhoto(src: string): { src: string; width: number; height: number } {
+  const [width, height] = (sizes as Record<string, number[]>)[src];
+  return { src: src.replace(/([^/]+)\.jpg$/, "small/$1.webp"), width, height };
+}
+
 export interface Album {
   id: string;
   title: string;

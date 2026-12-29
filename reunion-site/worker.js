@@ -1,5 +1,5 @@
 // Reunion Gazette — standalone Worker serving reunion.burkeruder.ai.
-// Deliberately its own tiny Worker, not a route inside the main Next.js site: it needs to
+// Deliberately its own tiny Worker, not a route inside the main site: it needs to
 // feel like a different publication, not another page in the ocean-themed portfolio. Talks
 // to the existing /api/reunion Pages Function on burkeruder.ai (CORS already open) rather
 // than duplicating that backend — this Worker is presentation only, no D1 binding of its own.

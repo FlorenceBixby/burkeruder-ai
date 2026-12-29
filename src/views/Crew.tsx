@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { motion } from "@/lib/motion";
 import ChapterReveal from "@/components/ChapterReveal";
 import WeatherDispatch from "@/components/WeatherDispatch";
 
