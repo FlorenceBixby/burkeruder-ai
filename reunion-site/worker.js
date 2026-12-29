@@ -41,7 +41,11 @@ const SECURITY_HEADERS = {
 };
 
 export default {
-  async fetch(request) {
+  /**
+   * @param {Request} request
+   * @param {{ DEPLOY_SHA?: string }} [env]
+   */
+  async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname !== "/" && url.pathname !== "/index.html") {
       return new Response("Not found", { status: 404, headers: SECURITY_HEADERS });
@@ -50,6 +54,8 @@ export default {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "no-store",
+        // The commit this page was published from; the release checks read it.
+        "X-Deploy-Sha": env?.DEPLOY_SHA ?? "local",
         ...SECURITY_HEADERS,
       },
     });
