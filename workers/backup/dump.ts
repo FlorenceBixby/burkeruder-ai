@@ -33,6 +33,9 @@ const PARTS = "restore_parts";
 const ROWS = "-- == rows ==";
 const AFTER = "-- == after the rows ==";
 
+// `wrangler d1 execute --local --file` takes these words out of a file, wherever they stand.
+const EDITED_OUT = /BEGIN TRANSACTION|COMMIT/;
+
 const encoder = new TextEncoder();
 const byteLength = (s: string) => encoder.encode(s).length;
 const ident = (name: string) => `"${name.replace(/"/g, '""')}"`;
@@ -75,7 +78,7 @@ export function sqlValue(read: string): string {
       try { text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes); } catch { /* not valid text: hex below */ }
       // Anything with a line break, a zero or another invisible character goes in as hex, so
       // every statement is one line and nothing depends on how a tool reads the file.
-      if (text !== undefined && !/[\p{Cc}\p{Zl}\p{Zp}\ufeff]/u.test(text)) return `'${text.replace(/'/g, "''")}'`;
+      if (text !== undefined && !/[\p{Cc}\p{Zl}\p{Zp}\ufeff]/u.test(text) && !EDITED_OUT.test(text)) return `'${text.replace(/'/g, "''")}'`;
       return `CAST(X'${value}' AS TEXT)`;
     }
   }
@@ -108,6 +111,9 @@ export async function dumpDatabase(db: D1Database, now: Date, maxBytes = MAX_BYT
   const { results: schema } = await db.prepare(SCHEMA_QUERY).all<SchemaItem>();
   const names = schema.filter((s) => s.type === "table").map((s) => s.name);
   if (names.length === 0) throw new Error("the database has no tables, so there is nothing to copy");
+  // Values can go in as hex; names can't.
+  const edited = schema.find((s) => EDITED_OUT.test(s.sql));
+  if (edited) throw new Error(`the ${edited.type} ${edited.name} has BEGIN TRANSACTION or COMMIT in its name or definition, and the loading tool would edit that out: rename it`);
 
   const columns = (await db.batch<{ name: string }>(names.map((n) => db.prepare(columnsQuery(n))))).map((r) => r.results.map((c) => c.name));
   const found = await db.batch<Record<string, string>>(names.map((n, i) => db.prepare(readQuery(n, columns[i]))));
