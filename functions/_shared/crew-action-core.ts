@@ -97,15 +97,16 @@ export async function performAction(db: D1Database, token: string | null, now = 
   try {
     const member = await db.prepare("SELECT name, role, approved FROM crew WHERE id = ?").bind(row.crew_id).first<Omit<MemberRow, "photo_key">>();
     if (!member) return renderActionPage("Not Found", "This crew member no longer exists.", GREY);
+    const name = visible(member.name);
 
     if (row.action === "approve") {
-      if (member.approved === 1) return renderActionPage("Already Approved", `${member.name} is already on the manifest.`, GREEN);
+      if (member.approved === 1) return renderActionPage("Already Approved", `${name} is already on the manifest.`, GREEN);
       const position = await approveCrewMember(db, row.crew_id);
-      return renderActionPage("Welcome Aboard", `${member.name} has been approved as ${member.role} — position #${position}.`, GREEN);
+      return renderActionPage("Welcome Aboard", `${name} has been approved as ${visible(member.role)} — position #${position}.`, GREEN);
     }
 
     await db.prepare("DELETE FROM crew WHERE id = ?").bind(row.crew_id).run();
-    return renderActionPage("Rejected", `${member.name}'s application has been rejected and removed.`, DARK_RED);
+    return renderActionPage("Rejected", `${name}'s application has been rejected and removed.`, DARK_RED);
   } catch {
     // The links were claimed before acting; if the action itself failed, make them usable again.
     await db.prepare("UPDATE action_tokens SET used = 0 WHERE crew_id = ?").bind(row.crew_id).run().catch(() => {});

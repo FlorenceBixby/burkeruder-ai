@@ -34,7 +34,9 @@ async function signIn(t, notes, list = () => Response.json([{ id: "1", name: "Ne
   const real = globalThis.fetch;
   t.after(() => { globalThis.fetch = real; });
   globalThis.fetch = async (url) => (String(url).endsWith("section=models") ? notes() : list());
-  await nodes(render()).find((n) => n.type === "button" && words(n).includes("Enter")).props.onClick();
+  // Not awaited: a request that hangs must not hang the test. Everything that does answer is in by then.
+  nodes(render()).find((n) => n.type === "button" && words(n).includes("Enter")).props.onClick();
+  await new Promise((done) => setTimeout(done, 100));
   return render();
 }
 
@@ -48,6 +50,20 @@ test("a signed-in owner keeps the list when only the model notes can't be loaded
     assert.ok(!page.includes("Access denied"), page);
     assert.ok(page.includes("Ned"), "the list shows");
     assert.ok(page.includes("Model notes couldn't be loaded."), page);
+  }
+});
+
+test("the list doesn't wait for the model notes", async (t) => {
+  const page = words(await signIn(t, () => new Promise(() => {})));
+  assert.ok(page.includes("Ned"), page);
+  assert.ok(!page.includes("Loading…"), page);
+});
+
+test("model notes that aren't a list count as not loaded", async (t) => {
+  for (const reply of [{}, { error: "no" }, "bio", 7]) {
+    const page = words(await signIn(t, () => Response.json(reply)));
+    assert.ok(page.includes("Ned"), page);
+    assert.ok(page.includes("Model notes couldn't be loaded."), `${JSON.stringify(reply)}: ${page}`);
   }
 });
 
