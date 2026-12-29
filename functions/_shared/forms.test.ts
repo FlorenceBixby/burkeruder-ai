@@ -5,6 +5,7 @@ import { call, fakeD1 } from "./fake-d1.ts";
 import { onRequest as subscribe } from "../api/subscribe.ts";
 import { onRequest as confirm } from "../api/confirm.ts";
 import { onRequest as bottle } from "../api/bottle.ts";
+import { onRequest as admin } from "../api/admin.ts";
 import { onRequest as log } from "../api/log.ts";
 
 const SCHEMA = readFileSync(new URL("../../schema.sql", import.meta.url), "utf8");
@@ -80,9 +81,9 @@ test("bottle: waits for approval, then everyone can find it", async () => {
   assert.deepEqual(await list("bottle?pending=1"), [], "waiting bottles are for the captain");
   const [waiting] = await list("bottle?pending=1", ADMIN);
   assert.equal(waiting.message, "a note for whoever finds it");
-  assert.equal((await post(bottle, "bottle?action=1", { id: waiting.id, action: "approve" }, ADMIN)).status, 200);
+  assert.equal((await post(admin, "admin?section=bottles", { id: waiting.id, action: "approve" }, ADMIN)).status, 200);
   assert.equal((await list("bottle"))[0].author, "Ned");
-  assert.equal((await post(bottle, "bottle?action=1", { id: waiting.id, action: "reject" }, ADMIN)).status, 200);
+  assert.equal((await post(admin, "admin?section=bottles", { id: waiting.id, action: "remove", asked: true }, ADMIN)).status, 200);
   assert.deepEqual(await list("bottle"), []);
 });
 
@@ -90,7 +91,7 @@ test("bottle: only the captain approves, and messages are 10 to 500 characters",
   const { post, all } = setup();
   await post(bottle, "bottle", { message: "a note for whoever finds it" });
   const [{ id }] = all("SELECT id FROM bottles") as Array<{ id: string }>;
-  assert.equal((await post(bottle, "bottle?action=1", { id, action: "approve" })).status, 400);
+  assert.equal((await post(admin, "admin?section=bottles", { id, action: "approve" })).status, 401);
   assert.deepEqual(all("SELECT approved, author FROM bottles"), [{ approved: 0, author: null }]);
   for (const message of [undefined, "", "too short", "x".repeat(501)]) assert.equal((await post(bottle, "bottle", { message })).status, 400);
   assert.equal((await post(bottle, "bottle", { message: "x".repeat(500) })).status, 200);

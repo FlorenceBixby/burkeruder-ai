@@ -26,21 +26,6 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   if (request.method === "POST") {
-    const url = new URL(request.url);
-    // Admin approve/reject
-    const admin = url.searchParams.get("action") ? await checkAdmin(request, env) : "no";
-    if (admin === "wait") return Response.json({ error: ADMIN_WAIT_MESSAGE }, { status: 429, headers: CORS });
-    if (admin === "ok") {
-      const body = await readJson(request) as { id: string; action: "approve" | "reject" } | null;
-      if (!body) return Response.json({ error: "Could not read that request." }, { status: 400, headers: CORS });
-      if (body.action === "approve") {
-        await env.DB.prepare("UPDATE bottles SET approved = 1 WHERE id = ?").bind(body.id).run();
-      } else {
-        await env.DB.prepare("DELETE FROM bottles WHERE id = ?").bind(body.id).run();
-      }
-      return Response.json({ success: true }, { headers: CORS });
-    }
-
     // Public submit
     const body = await readJson(request);
     if (!body) return Response.json({ error: "Could not read that message." }, { status: 400, headers: CORS });

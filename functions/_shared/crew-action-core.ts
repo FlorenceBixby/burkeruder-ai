@@ -55,6 +55,14 @@ export async function approveCrewMember(db: D1Database, id: string): Promise<num
   return row?.position ?? null;
 }
 
+const alreadyApproved = (name: string) => renderActionPage("Already Approved", `${name} is already on the manifest.`, GREEN);
+
+// What to say when the row changed between reading it and writing to it.
+async function changedMeanwhile(db: D1Database, id: string, name: string): Promise<Response> {
+  const now = await db.prepare("SELECT approved FROM crew WHERE id = ?").bind(id).first<{ approved: number }>();
+  return now?.approved === 1 ? alreadyApproved(name) : renderActionPage("Not Found", "This crew member no longer exists.", GREY);
+}
+
 // GET: show what would happen and ask for confirmation. Changes NOTHING, so mail
 // scanners, link previews and prefetchers that open the link are harmless.
 export async function viewAction(db: D1Database, token: string | null, now = Math.floor(Date.now() / 1000), photos?: R2Bucket): Promise<Response> {
@@ -64,6 +72,7 @@ export async function viewAction(db: D1Database, token: string | null, now = Mat
   if (bad) return bad;
   const member = await db.prepare("SELECT name, role, approved, photo_key FROM crew WHERE id = ?").bind(row!.crew_id).first<MemberRow>();
   if (!member) return renderActionPage("Not Found", "This crew member no longer exists.", GREY);
+  if (member.approved === 1) return alreadyApproved(visible(member.name));
 
   const approve = row!.action === "approve";
   const unchecked = approve && member.photo_key && !(photos && (await wasChecked(photos, member.photo_key)));
@@ -98,14 +107,17 @@ export async function performAction(db: D1Database, token: string | null, now = 
     const member = await db.prepare("SELECT name, role, approved FROM crew WHERE id = ?").bind(row.crew_id).first<Omit<MemberRow, "photo_key">>();
     if (!member) return renderActionPage("Not Found", "This crew member no longer exists.", GREY);
     const name = visible(member.name);
+    // Approved meanwhile, by the other link or on the admin page: neither link applies any more.
+    if (member.approved === 1) return alreadyApproved(name);
 
     if (row.action === "approve") {
-      if (member.approved === 1) return renderActionPage("Already Approved", `${name} is already on the manifest.`, GREEN);
       const position = await approveCrewMember(db, row.crew_id);
+      if (position === null) return await changedMeanwhile(db, row.crew_id, name);
       return renderActionPage("Welcome Aboard", `${name} has been approved as ${visible(member.role)} — position #${position}.`, GREEN);
     }
 
-    await db.prepare("DELETE FROM crew WHERE id = ?").bind(row.crew_id).run();
+    const gone = await db.prepare("DELETE FROM crew WHERE id = ? AND approved = 0").bind(row.crew_id).run();
+    if ((gone.meta?.changes ?? 0) !== 1) return await changedMeanwhile(db, row.crew_id, name);
     return renderActionPage("Rejected", `${name}'s application has been rejected and removed.`, DARK_RED);
   } catch {
     // The links were claimed before acting; if the action itself failed, make them usable again.
