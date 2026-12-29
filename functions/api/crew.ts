@@ -188,12 +188,13 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       const rejectUrl  = `${base}/api/crew-action?t=${rejectToken}`;
       const photoSrc = photo_key ? `${base}/api/photos/${photo_key.replace("crew/", "")}` : null;
       const mail = buildApplicantEmail({ name, role, bio, email, links: fields, photoSrc, photoChecked, approveUrl, rejectUrl });
-      await env.MAILER.fetch("https://burkeruder-mailer.burkeruder.workers.dev/", {
+      const sent = await env.MAILER.fetch("https://burkeruder-mailer.burkeruder.workers.dev/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ to: "burke.ruder@gmail.com", toName: "Burke", ...mail }),
+        body: JSON.stringify({ kind: "crew-note", to: "burke.ruder@gmail.com", toName: "Burke", ...mail }),
       });
-    } catch { /* don't fail the submission if email errors */ }
+      if (!sent.ok) console.error(`A crew note was not sent (${sent.status}).`);
+    } catch { console.error("A crew note was not sent."); } // the application is kept either way
 
     return Response.json({ success: true, id, message: "You're on the manifest — pending captain's approval." }, { headers: CORS });
   }

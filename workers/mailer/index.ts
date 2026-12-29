@@ -7,13 +7,14 @@ interface Env {
   COUNT: DurableObjectNamespace<MailCount>;
 }
 
-// Mails a day (UTC): in all, to one address, and to the captain, who is told of each application.
-const PER_DAY = 100;
-const PER_ADDRESS = 3;
+// Mails a day (UTC). The captain's notes about applications have room of their own; everything
+// else is visitors' mail.
 const CAPTAIN = "burke.ruder@gmail.com";
-const PER_CAPTAIN = 20;
+const PER_DAY = { notes: 20, visitors: 80 };
+const PER_ADDRESS = 3; // visitors' mail to one address
 
 interface MailPayload {
+  kind?: string;
   to: string;
   toName: string;
   subject: string;
@@ -22,17 +23,29 @@ interface MailPayload {
 }
 
 // Only today's counts are kept; the next day starts them again.
+interface Sent { day: string; notes: number; visitors: number; to: Record<string, number> }
+
 export class MailCount extends DurableObject {
-  async take(address: string): Promise<boolean> {
+  // Takes a place before sending, so that many at once can't pass the limit. Returns its day.
+  async take(address: string, note: boolean): Promise<string | null> {
     const day = new Date().toISOString().slice(0, 10);
-    let sent = await this.ctx.storage.get<{ day: string; total: number; to: Record<string, number> }>("sent");
-    if (sent?.day !== day) sent = { day, total: 0, to: {} };
-    const already = sent.to[address] ?? 0;
-    if (sent.total >= PER_DAY || already >= (address === CAPTAIN ? PER_CAPTAIN : PER_ADDRESS)) return false;
-    sent.total += 1;
-    sent.to[address] = already + 1;
+    let sent = await this.ctx.storage.get<Sent>("sent");
+    if (sent?.day !== day) sent = { day, notes: 0, visitors: 0, to: {} };
+    const room = note ? "notes" : "visitors";
+    if (sent[room] >= PER_DAY[room] || (!note && (sent.to[address] ?? 0) >= PER_ADDRESS)) return null;
+    sent[room] += 1;
+    if (!note) sent.to[address] = (sent.to[address] ?? 0) + 1;
     await this.ctx.storage.put("sent", sent);
-    return true;
+    return day;
+  }
+
+  // For a mail that wasn't sent. A place from an earlier day is already gone.
+  async giveBack(day: string, address: string, note: boolean): Promise<void> {
+    const sent = await this.ctx.storage.get<Sent>("sent");
+    if (sent?.day !== day) return;
+    sent[note ? "notes" : "visitors"] -= 1;
+    if (!note) sent.to[address] -= 1;
+    await this.ctx.storage.put("sent", sent);
   }
 }
 
@@ -40,12 +53,30 @@ export class MailCount extends DurableObject {
 const ADDRESS = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
 const oneLine = (value: unknown) => String(value ?? "").replace(/[\r\n]+/g, " ");
 
+// A heading is plain ASCII. Anything else travels as encoded words (RFC 2047), a few characters
+// each and never half of one, on folded lines.
+const needsEncoding = (value: string) => /[^\x20-\x7e]/.test(value) || value.includes("=?");
+function encodedWords(value: string): string {
+  const parts = [""];
+  for (const char of value) {
+    if (new TextEncoder().encode(parts[parts.length - 1] + char).length > 45) parts.push("");
+    parts[parts.length - 1] += char;
+  }
+  return parts.map((part) => `=?UTF-8?B?${btoa(String.fromCharCode(...new TextEncoder().encode(part)))}?=`).join("\r\n ");
+}
+const subjectText = (value: string) => (needsEncoding(value) ? encodedWords(value) : value);
+// A name before an address: quoted when it holds a comma or other sign with a meaning there.
+function displayName(value: string): string {
+  if (needsEncoding(value)) return encodedWords(value);
+  return /^[\w !#$%&'*+/=?^`{|}~-]*$/.test(value) ? value : `"${value.replace(/[\\"]/g, "\\$&")}"`;
+}
+
 function buildRaw(from: string, payload: MailPayload): string {
   const boundary = `----CFBoundary${Date.now()}`;
   return [
     `From: ${from}`,
-    `To: ${payload.toName} <${payload.to}>`,
-    `Subject: ${payload.subject}`,
+    `To: ${displayName(oneLine(payload.toName))} <${payload.to}>`,
+    `Subject: ${subjectText(oneLine(payload.subject))}`,
     `Message-ID: <${crypto.randomUUID()}@burkeruder.ai>`,
     `MIME-Version: 1.0`,
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
@@ -74,27 +105,37 @@ export default {
       return new Response(JSON.stringify({ error: "Missing required fields" }), { status: 400 });
     }
 
-    if (!(await env.COUNT.get(env.COUNT.idFromName("all")).take(payload.to.toLowerCase()))) {
-      return new Response(JSON.stringify({ error: "Today's limit is reached." }), { status: 429 });
+    // Without the send binding, mail is switched off (README.md).
+    if (!env.SEND_EMAIL) return answer(503, "Mail is switched off.");
+
+    const address = payload.to.toLowerCase();
+    // The captain's note about an application, as the site names it.
+    const note = payload.kind === "crew-note" && address === CAPTAIN;
+    const count = env.COUNT.get(env.COUNT.idFromName("all"));
+    const day = await count.take(address, note);
+    if (!day) {
+      if (note) console.error(`A crew note was dropped: today's ${PER_DAY.notes} are used.`);
+      return answer(429, "Today's limit is reached.");
     }
 
-    const from = "dispatch@burkeruder.ai";
-    const raw = buildRaw(`Burke Ruder <${from}>`, {
-      ...payload,
-      toName: oneLine(payload.toName).replace(/[<>]/g, ""),
-      subject: oneLine(payload.subject),
-    });
-    const encoded = new TextEncoder().encode(raw);
-    const stream = new ReadableStream({
-      start(controller) {
-        controller.enqueue(encoded);
-        controller.close();
-      },
-    });
-
-    const message = new EmailMessage(from, payload.to, stream);
-    await env.SEND_EMAIL.send(message);
+    try {
+      const from = "dispatch@burkeruder.ai";
+      const encoded = new TextEncoder().encode(buildRaw(`Burke Ruder <${from}>`, payload));
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoded);
+          controller.close();
+        },
+      });
+      await env.SEND_EMAIL.send(new EmailMessage(from, payload.to, stream));
+    } catch (error) {
+      await count.giveBack(day, address, note);
+      console.error(note ? "A crew note was dropped: it could not be sent." : "A mail could not be sent.", error instanceof Error ? error.message : "");
+      return answer(502, "The mail could not be sent.");
+    }
 
     return new Response(JSON.stringify({ success: true }), { status: 200 });
   },
 };
+
+const answer = (status: number, error: string) => new Response(JSON.stringify({ error }), { status });

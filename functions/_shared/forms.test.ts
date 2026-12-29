@@ -44,7 +44,7 @@ test("newsletter: sign up, confirm from the link once, then stay confirmed", asy
 
   const again = await post(subscribe, "subscribe", { name: "Klaus", email: "klaus@example.com" });
   assert.deepEqual(await again.json(), answer, "the answer is the same for everyone");
-  assert.equal(mails.length, 1);
+  assert.equal(mails.length, 2, "they are sent the link again, so the answer is true");
   assert.equal(all("SELECT confirmed FROM subscribers")[0].confirmed, 1);
 });
 

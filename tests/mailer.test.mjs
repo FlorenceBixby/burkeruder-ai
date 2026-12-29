@@ -14,15 +14,22 @@ registerHooks({
 });
 const { default: mailer, MailCount } = await import("../workers/mailer/index.ts");
 
-function setup(t) {
+function setup(t, { fails = () => false, off = false } = {}) {
   t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 1, 12) });
+  const logged = [];
+  t.mock.method(console, "error", (line) => logged.push(String(line)));
   const kept = new Map();
   const count = new MailCount({ storage: { get: async (k) => structuredClone(kept.get(k)), put: async (k, v) => void kept.set(k, structuredClone(v)) } }, {});
   const sent = [];
-  const env = { SEND_EMAIL: { send: async (m) => sent.push({ to: m.to, raw: await new Response(m.raw).text() }) }, COUNT: { idFromName: (n) => n, get: () => count } };
+  const send = async (m) => {
+    if (fails()) throw new Error("not delivered");
+    sent.push({ to: m.to, raw: await new Response(m.raw).text() });
+  };
+  const env = { COUNT: { idFromName: (n) => n, get: () => count }, ...(off ? {} : { SEND_EMAIL: { send } }) };
   const post = async (body) => (await mailer.fetch(new Request("https://mailer/send", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) }), env)).status;
   const mail = (to, more) => post({ to, toName: "Ned", subject: "Hello", text: "Hi", html: "<p>Hi</p>", ...more });
-  return { sent, post, mail, kept };
+  const note = (to = "burke.ruder@gmail.com") => mail(to, { kind: "crew-note" });
+  return { sent, post, mail, note, kept, logged };
 }
 
 test("one address gets no more than 3 a day, however it is written", async (t) => {
@@ -35,16 +42,73 @@ test("one address gets no more than 3 a day, however it is written", async (t) =
   assert.equal(await mail("ned@example.test"), 200);
 });
 
-test("the captain's own notes have more room, and everything stops at 100 a day", async (t) => {
-  const { mail, sent, kept } = setup(t);
-  for (let i = 0; i < 20; i++) assert.equal(await mail("burke.ruder@gmail.com"), 200);
-  assert.equal(await mail("burke.ruder@gmail.com"), 429);
-  for (let i = 0; i < 80; i++) assert.equal(await mail(`crew${i}@example.test`), 200);
+test("visitors' mail stops at 80 a day, and crew notes have 20 of their own", async (t) => {
+  const { mail, note, sent, kept, logged } = setup(t);
+  // A visitor typing the captain's address uses the visitors' room, not the notes'.
+  for (let i = 0; i < 3; i++) assert.equal(await mail("burke.ruder@gmail.com", { kind: "signup" }), 200);
+  assert.equal(await mail("burke.ruder@gmail.com", { kind: "signup" }), 429);
+  for (let i = 0; i < 77; i++) assert.equal(await mail(`crew${i}@example.test`), 200);
   assert.equal(await mail("one-more@example.test"), 429);
+  assert.deepEqual(logged, []);
+  for (let i = 0; i < 20; i++) assert.equal(await note(), 200);
+  assert.equal(await note(), 429);
+  assert.deepEqual(logged, ["A crew note was dropped: today's 20 are used."]);
   assert.equal(sent.length, 100);
   t.mock.timers.tick(24 * 60 * 60 * 1000);
   assert.equal(await mail("one-more@example.test"), 200);
+  assert.equal(await note(), 200);
   assert.equal(JSON.stringify([...kept.values()]).includes("crew1@"), false, "yesterday's addresses are not kept");
+});
+
+test("only a note to the captain counts as a note", async (t) => {
+  const { note } = setup(t);
+  for (let i = 0; i < 3; i++) assert.equal(await note("ned@example.test"), 200);
+  assert.equal(await note("ned@example.test"), 429);
+});
+
+test("a send that fails uses nothing up", async (t) => {
+  let failing = true;
+  const { mail, note, logged } = setup(t, { fails: () => failing });
+  for (let i = 0; i < 25; i++) assert.equal(await note(), 502);
+  for (let i = 0; i < 5; i++) assert.equal(await mail("ned@example.test"), 502);
+  assert.ok(logged.includes("A crew note was dropped: it could not be sent."), logged[0]);
+  failing = false;
+  for (let i = 0; i < 3; i++) assert.equal(await mail("ned@example.test"), 200);
+  for (let i = 0; i < 20; i++) assert.equal(await note(), 200);
+});
+
+test("switched off, it says so and counts nothing", async (t) => {
+  const { mail, kept } = setup(t, { off: true });
+  assert.equal(await mail("ned@example.test"), 503);
+  assert.equal(kept.size, 0);
+});
+
+// The words of a heading, unfolded and decoded as a mail program would.
+function heading(raw, name) {
+  const unfolded = raw.split("\r\n\r\n")[0].replace(/\r\n /g, " ");
+  const line = unfolded.split("\r\n").find((l) => l.startsWith(`${name}: `)).slice(name.length + 2);
+  return line.replace(/\?= =\?UTF-8\?B\?/g, "?==?UTF-8?B?").replace(/(?:=\?UTF-8\?B\?[A-Za-z0-9+/=]+\?=)+/g, (words) =>
+    [...words.matchAll(/\?B\?([^?]+)\?=/g)].map((m) => Buffer.from(m[1], "base64").toString("utf8")).join(""));
+}
+
+test("names and subjects arrive as they were written", async (t) => {
+  const { mail, sent } = setup(t);
+  const long = "José Ñandú 🐠 ".repeat(8).trim();
+  await mail("a@example.test", { toName: "Ruder, Burke", subject: "Plain words" });
+  await mail("b@example.test", { toName: "José", subject: `New crew application: ${long}` });
+  await mail("c@example.test", { toName: 'Ned "The \\ Kid" <x>', subject: "=?UTF-8?B?aGk=?=" });
+  assert.equal(heading(sent[0].raw, "To"), '"Ruder, Burke" <a@example.test>');
+  assert.equal(heading(sent[0].raw, "Subject"), "Plain words");
+  assert.equal(heading(sent[1].raw, "To"), "José <b@example.test>");
+  assert.equal(heading(sent[1].raw, "Subject"), `New crew application: ${long}`);
+  assert.equal(heading(sent[2].raw, "To"), '"Ned \\"The \\\\ Kid\\" <x>" <c@example.test>');
+  assert.notEqual(heading(sent[2].raw, "Subject"), "hi");
+  for (const { raw } of sent) {
+    const head = raw.split("\r\n\r\n")[0];
+    assert.match(head, /^[\x20-\x7e\r\n]*$/);
+    assert.ok(head.split("\r\n").every((line) => line.length <= 998));
+    for (const word of head.match(/=\?UTF-8\?B\?[^?]*\?=/g) ?? []) assert.ok(word.length <= 75, word);
+  }
 });
 
 test("a request is for one address, and each heading stays on one line", async (t) => {

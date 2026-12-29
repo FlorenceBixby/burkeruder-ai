@@ -16,3 +16,7 @@ class_name = "MailCount"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["MailCount"]
+
+# Keeps the log, where a mail that was not sent is noted.
+[observability]
+enabled = true
