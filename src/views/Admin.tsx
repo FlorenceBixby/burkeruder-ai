@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { motion } from "@/lib/motion";
+import CrewLinks from "@/components/CrewLinks";
+import type { LinkFields } from "@/lib/crew-links";
 
 type Section = "crew" | "approved-crew" | "bottles" | "log" | "subscribers";
 
@@ -11,7 +13,7 @@ const SECTION_LABELS: Record<Section, string> = {
   subscribers: "Subscribers",
 };
 
-interface CrewItem { id: string; name: string; role: string; bio?: string; email?: string; twitter?: string; photo_key?: string; photo_checked?: boolean; position?: number; created_at: string; }
+interface CrewItem extends LinkFields { id: string; name: string; role: string; bio?: string; email?: string; photo_key?: string; photo_checked?: boolean; position?: number; created_at: string; }
 interface BottleItem { id: string; message: string; author?: string; created_at: string; }
 interface LogItem { id: string; day: number; title: string; body: string; published: number; created_at: string; }
 interface SubItem { id: string; name: string; email: string; confirmed: number; created_at: string; }
@@ -177,7 +179,7 @@ export default function AdminPage() {
                       <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--accent)", marginTop: "2px" }}>{m.role}</div>
                       {m.photo_key && !m.photo_checked && <div style={{ fontSize: "0.75rem", color: "#C0392B", marginTop: "6px", fontWeight: 700 }}>This photo was not checked. Look at it before you approve.</div>}
                       {m.email && <div style={{ fontSize: "0.65rem", color: "var(--muted)", marginTop: "6px", fontFamily: "Courier New, monospace" }}>{m.email}</div>}
-                      {m.twitter && <div style={{ fontSize: "0.6rem", color: "var(--muted)", marginTop: "2px", fontFamily: "Courier New, monospace" }}>{m.twitter}</div>}
+                      <CrewLinks member={m} />
                       {m.bio && <div style={{ fontSize: "0.75rem", color: "var(--muted)", marginTop: "8px", fontFamily: "Courier New, monospace", lineHeight: 1.6, maxWidth: "480px" }}>{m.bio}</div>}
                       <div style={{ fontSize: "0.55rem", color: "var(--muted)", marginTop: "8px", fontFamily: "Courier New, monospace", letterSpacing: "0.1em" }}>{new Date(m.created_at).toLocaleString()}</div>
                     </div>

@@ -1,5 +1,6 @@
 import { CAP_MESSAGE, reserveSpend } from "../_shared/spend.ts";
 import { checkRateLimit, requestIp } from "../_shared/rate-limit.ts";
+import { cleanPhoto } from "../_shared/photo-clean.ts";
 import { IMAGE_MIME, MAX_PHOTO_BYTES, MAX_PHOTO_FORM_BYTES, isFalMediaUrl, newPhotoKey, readCapped, sniffImage } from "../_shared/photo.ts";
 
 interface Env {
@@ -31,10 +32,13 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       return Response.json({ error: "No photo provided" }, { status: 400 });
     }
     if (file.size > MAX_PHOTO_BYTES) return Response.json({ error: "Photo must be under 5MB" }, { status: 400 });
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const upload = new Uint8Array(await file.arrayBuffer());
     // Identify the image by its bytes, not by the client's file name or type.
-    const inputKind = sniffImage(bytes);
+    const inputKind = sniffImage(upload);
     if (!inputKind) return Response.json({ error: "Please upload a JPG, PNG or WebP photo." }, { status: 400 });
+    // Only the picture leaves here: no place, date or camera.
+    const bytes = cleanPhoto(upload, inputKind);
+    if (!bytes) return Response.json({ error: "We couldn't read that photo. Please try another one." }, { status: 400 });
 
     // After the file checks, so a wrong file doesn't use up one of the visitor's tries.
     if (!(await checkRateLimit(ctx.env.DB, requestIp(ctx.request), "uniform", 5))) {

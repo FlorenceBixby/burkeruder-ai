@@ -9,7 +9,8 @@ import { onRequestGet as actionPage } from "../api/crew-action.ts";
 const SCHEMA = readFileSync(new URL("../../schema.sql", import.meta.url), "utf8");
 const API = "https://burkeruder.ai/api";
 const ADMIN = { Authorization: "Bearer test-admin-token" };
-const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+// One real pixel.
+const PNG = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
 // What the model really sends back (asked on 2026-12-29 with drawn shapes).
 const says = (answer: unknown) => ({ result: { answer, caption: null, finish_reason: "stop", metrics: { input_tokens: 751 }, objects: null, points: null, reasoning: null }, usage: { neurons: 20.6 } });
 

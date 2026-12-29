@@ -20,7 +20,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   if (request.method === "GET") {
     if (section === "crew") {
       const { results } = await env.DB.prepare(
-        "SELECT id, name, role, site_url, photo_key, bio, email, twitter, created_at FROM crew WHERE approved = 0 ORDER BY created_at DESC"
+        "SELECT id, name, role, site_url, photo_key, bio, email, twitter, github, linkedin, discord, instagram, created_at FROM crew WHERE approved = 0 ORDER BY created_at DESC"
       ).all<{ photo_key: string | null }>();
       const waiting = await Promise.all(results.map(async (m) => ({ ...m, photo_checked: !!m.photo_key && (await wasChecked(env.PHOTOS, m.photo_key)) })));
       return Response.json(waiting, { headers: CORS });

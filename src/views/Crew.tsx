@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "@/lib/motion";
 import ChapterReveal from "@/components/ChapterReveal";
 import WeatherDispatch from "@/components/WeatherDispatch";
+import { crewLinks, type LinkKey } from "@/lib/crew-links";
 
 interface CrewMember {
   id: string;
@@ -19,13 +20,7 @@ interface CrewMember {
   created_at: string;
 }
 
-const SOCIAL_ICONS: { key: keyof CrewMember; icon: string; href: (v: string) => string }[] = [
-  { key: "twitter",   icon: "𝕏",  href: (v) => `https://x.com/${v.replace(/^@/, "")}` },
-  { key: "github",    icon: "⌥",  href: (v) => `https://github.com/${v}` },
-  { key: "linkedin",  icon: "in", href: (v) => v.startsWith("http") ? v : `https://linkedin.com/in/${v}` },
-  { key: "discord",   icon: "◈",  href: (v) => `https://discord.com/users/${v}` },
-  { key: "instagram", icon: "◻",  href: (v) => `https://instagram.com/${v.replace(/^@/, "")}` },
-];
+const SOCIAL_ICONS: Partial<Record<LinkKey, string>> = { twitter: "𝕏", github: "⌥", linkedin: "in", discord: "◈", instagram: "◻" };
 
 const ROLES_DISPLAY: Record<string, string> = {
   "deep-sea-documentarian": "Deep Sea Documentarian",
@@ -47,6 +42,10 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
     ? (member.photo_key.startsWith("http") ? member.photo_key : `/api/photos/${member.photo_key.replace("crew/", "")}`)
     : null;
 
+  const links = crewLinks(member).filter((l) => l.goesTo !== null);
+  const site = links.find((l) => l.key === "site_url")?.goesTo;
+  const socials = links.filter((l) => l.key !== "site_url");
+
   const roleLabel = ROLES_DISPLAY[member.role] || member.role;
 
   const card = (
@@ -55,12 +54,12 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-40px" }}
       transition={{ delay: (index % 4) * 0.08, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-      whileHover={member.site_url ? { y: -6, boxShadow: "5px 5px 0 var(--seafoam)" } : {}}
+      whileHover={site ? { y: -6, boxShadow: "5px 5px 0 var(--seafoam)" } : {}}
       style={{
         background: "var(--card-bg)",
         border: "2px solid var(--border)",
         position: "relative",
-        cursor: member.site_url ? "pointer" : "default",
+        cursor: site ? "pointer" : "default",
         transition: "border-color 0.2s",
         overflow: "hidden",
       }}
@@ -175,19 +174,16 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
           </p>
         )}
         {/* Social icons */}
-        {SOCIAL_ICONS.some((s) => member[s.key]) && (
+        {socials.length > 0 && (
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "14px" }}>
-            {SOCIAL_ICONS.map((s) => {
-              const val = member[s.key] as string | null;
-              if (!val) return null;
-              return (
+            {socials.map((s) => (
                 <a
                   key={s.key}
-                  href={s.href(val)}
+                  href={s.goesTo!}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  title={val}
+                  title={`${s.label}: ${s.typed}`}
                   style={{
                     width: "28px", height: "28px",
                     background: "var(--ocean-deep)",
@@ -209,14 +205,13 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
                     (e.currentTarget as HTMLElement).style.color = "var(--ivory)";
                   }}
                 >
-                  {s.icon}
+                  {SOCIAL_ICONS[s.key]}
                 </a>
-              );
-            })}
+            ))}
           </div>
         )}
 
-        {member.site_url && (
+        {site && (
           <div style={{
             marginTop: "12px", fontSize: "0.55rem", letterSpacing: "0.15em",
             textTransform: "uppercase", color: "var(--seafoam)",
@@ -232,9 +227,9 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
     </motion.div>
   );
 
-  if (member.site_url) {
+  if (site) {
     return (
-      <a href={member.site_url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", display: "block" }}>
+      <a href={site} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", display: "block" }}>
         {card}
       </a>
     );
