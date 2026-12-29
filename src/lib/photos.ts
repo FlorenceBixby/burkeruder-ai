@@ -6,6 +6,9 @@ export function smallPhoto(src: string): { src: string; width: number; height: n
   return { src: src.replace(/([^/]+)\.jpg$/, "small/$1.webp"), width, height };
 }
 
+/** The copy of an album picture the viewer shows. */
+export const largePhoto = (src: string): string => src.replace(/([^/]+)\.jpg$/, "large/$1.webp");
+
 export interface Album {
   id: string;
   title: string;

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "@/lib/motion";
 import ChapterReveal from "@/components/ChapterReveal";
-import { smallPhoto, type Album } from "@/lib/photos";
+import { largePhoto, smallPhoto, type Album } from "@/lib/photos";
 
 export default function AlbumGallery({ album }: { album: Album }) {
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
@@ -250,7 +250,7 @@ export default function AlbumGallery({ album }: { album: Album }) {
                 }}
               >
                 <img
-                  src={album.photos[lightboxIdx].src}
+                  src={largePhoto(album.photos[lightboxIdx].src)}
                   alt={album.photos[lightboxIdx].alt}
                   width={1200}
                   height={900}
