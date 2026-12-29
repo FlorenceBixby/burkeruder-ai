@@ -53,7 +53,8 @@ export default {
     return new Response(PAGE, {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "no-store",
+        // no-transform: Cloudflare shouldn't add its analytics script; the policy above blocks it.
+        "Cache-Control": "no-store, no-transform",
         // The commit this page was published from; the release checks read it.
         "X-Deploy-Sha": env?.DEPLOY_SHA ?? "local",
         ...SECURITY_HEADERS,

@@ -2,7 +2,7 @@ import type { Book } from "@/lib/books";
 import { ReadBooks, ToReadBooks } from "@/components/BookCards";
 import ChapterReveal from "@/components/ChapterReveal";
 
-export default function BooksPage({ read, toRead }: { read: Book[]; toRead: Book[] }) {
+export default function BooksPage({ read, toRead }: { read: Book[] | null; toRead: Book[] | null }) {
   return (
     <main style={{ paddingTop: "65px" }}>
 
@@ -53,8 +53,14 @@ export default function BooksPage({ read, toRead }: { read: Book[]; toRead: Book
           </p>
         </ChapterReveal>
 
+        {(!read || !toRead) && (
+          <p style={{ color: "var(--fg)", marginTop: "32px", fontSize: "0.9rem" }}>
+            The book list can't be loaded right now. It's on Goodreads, linked above.
+          </p>
+        )}
+
         {/* Stats strip */}
-        <ChapterReveal delay={0.2}>
+        {read && toRead && <ChapterReveal delay={0.2}>
           <div style={{
             display: "flex", justifyContent: "center", gap: "0px",
             marginTop: "48px", border: "2px solid var(--border)", background: "var(--border)",
@@ -76,12 +82,13 @@ export default function BooksPage({ read, toRead }: { read: Book[]; toRead: Book
               </div>
             ))}
           </div>
-        </ChapterReveal>
+        </ChapterReveal>}
       </section>
 
       <div className="stripe-divider" />
 
       {/* ── VOL I: READ ── */}
+      {read && <>
       <section style={{ padding: "clamp(60px, 7vw, 90px) clamp(24px, 5vw, 80px)", maxWidth: "1300px", margin: "0 auto" }}>
 
         {/* Section header */}
@@ -107,8 +114,10 @@ export default function BooksPage({ read, toRead }: { read: Book[]; toRead: Book
       </section>
 
       <div className="stripe-divider" />
+      </>}
 
       {/* ── VOL II: TO READ ── */}
+      {toRead && <>
       <section style={{ padding: "clamp(60px, 7vw, 90px) clamp(24px, 5vw, 80px)", maxWidth: "1100px", margin: "0 auto" }}>
 
         <ChapterReveal>
@@ -130,6 +139,7 @@ export default function BooksPage({ read, toRead }: { read: Book[]; toRead: Book
 
         <ToReadBooks books={toRead} />
       </section>
+      </>}
 
       {/* ── FOOTER ── */}
       <footer style={{

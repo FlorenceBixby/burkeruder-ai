@@ -1,7 +1,7 @@
 export type AgentTrigger = "scheduled" | "event-driven" | "concept";
 
 export type AgentSource =
-  | { kind: "github-actions"; repo: string; workflow: string }
+  | { kind: "github-actions"; repo: string; workflow: string; /** Visitors can't open it, so it isn't linked. */ private?: true }
   | { kind: "cloudflare-worker"; script: string };
 
 export interface Agent {
@@ -53,7 +53,7 @@ export const agents: Agent[] = [
       "Triages a personal inbox every morning, archiving the noise and drafting a reply only when a real human is actually waiting on one.",
     cadence: "Daily · 7am CT",
     trigger: "scheduled",
-    source: { kind: "github-actions", repo: "FlorenceBixby/burke-portfolio", workflow: "personal-mailbox-manager.yml" },
+    source: { kind: "github-actions", repo: "FlorenceBixby/burke-portfolio", workflow: "personal-mailbox-manager.yml", private: true },
     reportsTo: "Chief of Staff",
   },
   {
@@ -64,7 +64,7 @@ export const agents: Agent[] = [
       "Scans incoming email for dates buried in the fine print and quietly adds them to a shared calendar before anyone forgets.",
     cadence: "Daily · 7am CT",
     trigger: "scheduled",
-    source: { kind: "github-actions", repo: "FlorenceBixby/burke-portfolio", workflow: "personal-mailbox-manager.yml" },
+    source: { kind: "github-actions", repo: "FlorenceBixby/burke-portfolio", workflow: "personal-mailbox-manager.yml", private: true },
   },
   {
     id: "site-keeper",
@@ -93,7 +93,7 @@ export const agents: Agent[] = [
       "Reads the morning's readiness signal, checks the week's training budget against what's already logged, and charts the day's session onto the calendar before the crew is even awake.",
     cadence: "Daily · ~9:30am CT",
     trigger: "scheduled",
-    source: { kind: "github-actions", repo: "FlorenceBixby/burke-portfolio", workflow: "training-calendar-sync.yml" },
+    source: { kind: "github-actions", repo: "FlorenceBixby/burke-portfolio", workflow: "training-calendar-sync.yml", private: true },
   },
   {
     id: "newsletter-desk",
@@ -105,3 +105,8 @@ export const agents: Agent[] = [
     trigger: "concept",
   },
 ];
+
+/** The repository behind an agent, when a visitor can open it. */
+export function repoLink({ source }: Agent): string | undefined {
+  return source?.kind === "github-actions" && !source.private ? `https://github.com/${source.repo}` : undefined;
+}

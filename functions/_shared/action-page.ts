@@ -5,6 +5,7 @@ const HEADERS = {
   "Content-Type": "text/html;charset=utf-8",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
+  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   "Strict-Transport-Security": "max-age=15552000",
   "Cache-Control": "no-store",
 };
