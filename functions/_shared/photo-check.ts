@@ -21,7 +21,8 @@ export function readVerdict(reply: unknown): PhotoVerdict {
   const answer = r?.result?.answer ?? r?.answer;
   if (typeof answer !== "string") return "unknown";
   if (/^\W*yes\b/i.test(answer)) return "refused";
-  return /^\W*no\W*$/i.test(answer) ? "passed" : "unknown";
+  // Nothing but "no": a letter, accent or digit in any alphabet makes it unclear.
+  return /^[^\p{L}\p{M}\p{N}]*no[^\p{L}\p{M}\p{N}]*$/iu.test(answer) ? "passed" : "unknown";
 }
 
 export async function checkPhoto(ai: Ai, bytes: Uint8Array, kind: ImageKind): Promise<PhotoVerdict> {

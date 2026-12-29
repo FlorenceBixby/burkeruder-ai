@@ -45,3 +45,18 @@ test("a visitor turned away because the day is full keeps their try", async () =
   assert.equal((await call(uniform, new Request("https://burkeruder.ai/api/uniform", { method: "POST", body: form }), env)).status, 503);
   assert.equal((raw.prepare("SELECT count FROM rate_limits WHERE endpoint = 'uniform'").get() as { count: number }).count, 0);
 });
+
+test("files that can't be read are counted too, without using up a uniform photo", async () => {
+  const { d1, raw } = fakeD1(SCHEMA);
+  const env = { DB: d1, FAL_KEY: "test" };
+  const ask = async () => {
+    const form = new FormData();
+    form.set("photo", new Blob([PNG.subarray(0, 20)]));
+    return (await call(uniform, new Request("https://burkeruder.ai/api/uniform", { method: "POST", body: form }), env)).status;
+  };
+  const answers = [];
+  for (let i = 0; i < 25; i++) answers.push(await ask());
+  assert.deepEqual(answers, [...Array(20).fill(400), ...Array(5).fill(429)]);
+  assert.equal(raw.prepare("SELECT count FROM rate_limits WHERE endpoint = 'uniform'").get(), undefined);
+  assert.equal(raw.prepare("SELECT count FROM spend_counters").get(), undefined);
+});

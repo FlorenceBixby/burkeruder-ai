@@ -19,7 +19,7 @@ const PROMPT =
 const NEGATIVE_PROMPT =
   "deformed, distorted, disfigured, blurry, bad anatomy, wrong hands, extra limbs, missing limbs, watermark, text";
 
-// A tenth of the day's pictures (DEFAULT_CAPS.fal), so a few visitors can't use up everyone's.
+// Each visitor's daily share: a tenth of the day's pictures (DEFAULT_CAPS.fal).
 const TRIES_A_DAY = 4;
 
 const UNIFORM_FAILED = "We couldn't make your uniform photo just now. Please try again later, or use your original photo.";
@@ -39,12 +39,17 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     // Identify the image by its bytes, not by the client's file name or type.
     const inputKind = sniffImage(upload);
     if (!inputKind) return Response.json({ error: "Please upload a JPG, PNG or WebP photo." }, { status: 400 });
+
+    // Reading a photo is work too, so files are counted before it, more generously.
+    const ip = requestIp(ctx.request);
+    if (!(await checkRateLimit(ctx.env.DB, ip, "uniform-file", 20))) {
+      return Response.json({ error: "Too many requests. Try again in an hour." }, { status: 429 });
+    }
     // Only the picture leaves here: no place, date or camera.
     const bytes = cleanPhoto(upload, inputKind);
     if (!bytes) return Response.json({ error: "We couldn't read that photo. Please try another one." }, { status: 400 });
 
     // After the file checks, so a wrong file doesn't use up one of the visitor's tries.
-    const ip = requestIp(ctx.request);
     if (!(await checkRateLimit(ctx.env.DB, ip, "uniform", TRIES_A_DAY, 24 * 3600))) {
       return Response.json({ error: "You've used today's uniform photos. Try again tomorrow, or use your original photo." }, { status: 429 });
     }

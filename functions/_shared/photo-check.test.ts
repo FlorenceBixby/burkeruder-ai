@@ -54,7 +54,7 @@ const quiet = async <T>(fn: () => Promise<T>): Promise<T> => {
 };
 
 test("a clear no from the model marks the photo as checked, and it still waits for the captain", async () => {
-  for (const answer of ["no", "No.", " NO\n"]) {
+  for (const answer of ["no", "No.", " NO\n", "**no**", "“No”"]) {
     const s = setup(() => says(answer));
     assert.equal((await s.apply()).status, 200);
     assert.equal((await s.waiting())[0].photo_checked, true, JSON.stringify(answer));
@@ -81,6 +81,11 @@ const UNCLEAR: Record<string, () => unknown> = {
   "a number": () => says(0),
   "another answer": () => says("I can't tell"),
   "half an answer": () => says("no, but there"),
+  "no, then another alphabet": () => says("no да"),
+  "no, then yes in Chinese": () => says("no 是的，有"),
+  "another alphabet first": () => says("да no"),
+  "no with a number": () => says("no 1"),
+  "no with an accent": () => says("no\u0301"),
   "a word that starts like no": () => says("not sure"),
   "a stream": () => new ReadableStream(),
   "another shape": () => ({ description: "no" }),
@@ -112,7 +117,7 @@ test("a check that never answers is given up on, and the photo waits", { timeout
   assert.equal((await s.waiting())[0].photo_checked, false);
 });
 
-test("a generated uniform, and a photo from before this check, count as not checked", async () => {
+test("a photo with no note from the check is shown as not checked", async () => {
   const s = setup(() => says("no"));
   const id = crypto.randomUUID();
   s.photos.set(`crew/${id}.png`, { httpMetadata: { contentType: "image/png" } });

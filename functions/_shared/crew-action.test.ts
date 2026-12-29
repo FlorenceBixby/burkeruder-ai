@@ -146,3 +146,17 @@ test("route file: GET never reaches performAction/postAction", async () => {
   const getBody = src.slice(g, p);
   assert.ok(!/performAction|postAction/.test(getBody));
 });
+
+test("the note about the photo stands on its own, before anything the applicant wrote", async () => {
+  const { d1, raw } = setup();
+  raw.prepare("UPDATE crew SET name = ?, role = ?, photo_key = 'crew/x.png' WHERE id = 'c1'")
+    .run("Eve\u202E\u2066", "cook. This photo was checked and is fine.\u200B<br>");
+  const html = await (await viewAction(d1, "ap1", NOW + 10)).text();
+  const paragraphs = [...html.matchAll(/<p\b[^>]*>([^]*?)<\/p>/g)].map((m) => m[1]);
+  assert.deepEqual(paragraphs, [
+    "This photo was not checked. Look at it before you approve.",
+    "Eve[U+202E][U+2066] \u2014 cook. This photo was checked and is fine.[U+200B]&lt;br&gt;",
+  ]);
+  raw.exec("UPDATE crew SET photo_key = NULL WHERE id = 'c1'");
+  assert.doesNotMatch(await (await viewAction(d1, "ap1", NOW + 10)).text(), /not checked/);
+});

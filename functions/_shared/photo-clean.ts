@@ -9,6 +9,9 @@ const ascii = (b: Uint8Array, at: number, n: number) => String.fromCharCode(...b
 const view = (b: Uint8Array) => new DataView(b.buffer, b.byteOffset, b.byteLength);
 const text = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0));
 
+// A real photo has at most a few hundred pieces. Each one costs memory, so there is a ceiling.
+const MAX_PIECES = 5000;
+
 function join(parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
@@ -41,10 +44,11 @@ const EXIF = "Exif\0\0";
 function cleanJpeg(b: Uint8Array): Uint8Array<ArrayBuffer> | null {
   const parts: Uint8Array[] = [];
   let at = 2, orientation = 1, pictured = false;
-  for (;;) {
+  for (let pieces = 0; ;) {
     if (at + 1 >= b.length) { if (!pictured) return null; break; } // cut off: keep what there is
     if (b[at] !== 0xff) return null;
     if (b[at + 1] === 0xff) { at++; continue; } // padding
+    if (++pieces > MAX_PIECES) return null;
     const marker = b[at + 1];
     if (marker === 0xd9) { parts.push(b.subarray(at, at + 2)); break; }
     if (at + 4 > b.length) return null;
@@ -76,8 +80,8 @@ const PNG_KEEP = new Set(["IHDR", "PLTE", "IDAT", "IEND", "tRNS", "gAMA", "cHRM"
 function cleanPng(b: Uint8Array): Uint8Array<ArrayBuffer> | null {
   const parts = [b.subarray(0, 8)];
   let pictured = false;
-  for (let at = 8; ;) {
-    if (at + 12 > b.length) return null;
+  for (let at = 8, pieces = 0; ;) {
+    if (at + 12 > b.length || ++pieces > MAX_PIECES) return null;
     const type = ascii(b, at + 4, 4), end = at + 12 + view(b).getUint32(at);
     if (end > b.length) return null;
     if (PNG_KEEP.has(type)) parts.push(b.subarray(at, end));
@@ -93,8 +97,8 @@ function cleanWebp(b: Uint8Array): Uint8Array<ArrayBuffer> | null {
   const parts: Uint8Array[] = [];
   const last = Math.min(b.length, 8 + view(b).getUint32(4, true));
   let pictured = false, orientation = 1, header: Uint8Array | undefined;
-  for (let at = 12; at < last;) {
-    if (at + 8 > last) return null;
+  for (let at = 12, pieces = 0; at < last;) {
+    if (at + 8 > last || ++pieces > MAX_PIECES) return null;
     const type = ascii(b, at, 4), size = view(b).getUint32(at + 4, true), end = at + 8 + size + (size % 2);
     if (end > last) return null;
     if (type === "EXIF") {

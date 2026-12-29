@@ -98,3 +98,19 @@ test("a file that isn't a whole picture is refused, not passed along", () => {
     ["webp, a length past the end", bytes("RIFF", [9, 0, 0, 0], "WEBPVP8 ", [255, 255, 0, 0], "x"), "webp"],
   ] as const) assert.equal(cleanPhoto(b, kind), null, name);
 });
+
+test("a file in thousands of tiny pieces is refused; an ordinary number is fine", () => {
+  const many = (n: number, piece: Uint8Array, other = piece) => Array.from({ length: n }, (_, i) => (i % 2 ? piece : other));
+  const kept = { jpg: seg(0xdb, bytes()), png: chunk("IDAT"), webp: part("ALPH", "") };
+  const dropped = { jpg: seg(0xfe, bytes()), png: chunk("tEXt"), webp: part("XMP ", "") };
+  const file = {
+    jpg: (p: Uint8Array[]) => bytes([0xff, 0xd8], ...p, SCAN, [0xff, 0xd9]),
+    png: (p: Uint8Array[]) => bytes(SIGNATURE, chunk("IHDR", "h"), ...p, chunk("IDAT", "x"), chunk("IEND")),
+    webp: (p: Uint8Array[]) => riff(...p, part("VP8 ", "x")),
+  };
+  for (const kind of ["jpg", "png", "webp"] as const) {
+    assert.ok(cleanPhoto(file[kind](many(4000, kept[kind])), kind), kind);
+    assert.equal(cleanPhoto(file[kind](many(6000, kept[kind])), kind), null, `${kind}, all kept`);
+    assert.equal(cleanPhoto(file[kind](many(12000, kept[kind], dropped[kind])), kind), null, `${kind}, every other one kept`);
+  }
+});

@@ -1,4 +1,5 @@
 import { renderActionPage, renderConfirmPage } from "./action-page.ts";
+import { visible } from "../../src/lib/crew-links.ts";
 import { NOT_CHECKED, wasChecked } from "./photo-check.ts";
 
 // Emailed approve/reject tokens live this long.
@@ -68,7 +69,8 @@ export async function viewAction(db: D1Database, token: string | null, now = Mat
   const unchecked = approve && member.photo_key && !(photos && (await wasChecked(photos, member.photo_key)));
   return renderConfirmPage({
     heading: approve ? "Approve this crew member?" : "Reject this application?",
-    message: `${member.name} — ${member.role}${unchecked ? `. ${NOT_CHECKED}` : ""}`,
+    note: unchecked ? NOT_CHECKED : undefined,
+    message: `${visible(member.name)} — ${visible(member.role)}`,
     buttonLabel: approve ? "Approve" : "Reject",
     color: approve ? GREEN : DARK_RED,
     postPath: `/api/crew-action?t=${encodeURIComponent(token)}`,
