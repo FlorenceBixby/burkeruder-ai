@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "@/lib/motion";
 import Avatar from "@/components/Avatar";
 import Typewriter from "@/components/Typewriter";
 import ChapterReveal from "@/components/ChapterReveal";

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion } from "@/lib/motion";
 import ChapterReveal from "@/components/ChapterReveal";
 
 const INPUT: React.CSSProperties = {
@@ -99,12 +99,12 @@ export default function UpdatesPage() {
                 <div style={{ position: "absolute", inset: "6px", border: "1px solid var(--border)", pointerEvents: "none", opacity: 0.35 }} />
                 <div style={{ display: "grid", gap: "24px" }}>
                   <div>
-                    <label style={{ display: "block", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "6px" }}>Full Name *</label>
-                    <input required value={name} onChange={(e) => setName(e.target.value)} style={INPUT} placeholder="e.g. Klaus Daimler" />
+                    <label htmlFor="updates-name" style={{ display: "block", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "6px" }}>Full Name *</label>
+                    <input id="updates-name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} style={INPUT} placeholder="e.g. Klaus Daimler" />
                   </div>
                   <div>
-                    <label style={{ display: "block", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "6px" }}>Email Address *</label>
-                    <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} style={INPUT} placeholder="you@example.com" />
+                    <label htmlFor="updates-email" style={{ display: "block", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "6px" }}>Email Address *</label>
+                    <input id="updates-email" autoComplete="email" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} style={INPUT} placeholder="you@example.com" />
                   </div>
 
                   {status === "error" && (

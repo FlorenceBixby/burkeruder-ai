@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "@/lib/motion";
 import ChapterReveal from "@/components/ChapterReveal";
 
 interface Bottle { id: string; message: string; author: string | null; created_at: string; }
@@ -63,11 +63,11 @@ export default function BottlePage() {
 
               <div style={{ display: "grid", gap: "20px" }}>
                 <div>
-                  <label style={{ display: "block", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "6px" }}>
+                  <label htmlFor="bottle-message" style={{ display: "block", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "6px" }}>
                     Your Message * ({message.length}/500)
                   </label>
                   <textarea
-                    required rows={4}
+                    id="bottle-message" required rows={4}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     maxLength={500}
@@ -76,10 +76,11 @@ export default function BottlePage() {
                   />
                 </div>
                 <div>
-                  <label style={{ display: "block", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "6px" }}>
+                  <label htmlFor="bottle-author" style={{ display: "block", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "6px" }}>
                     Sign it (optional)
                   </label>
                   <input
+                    id="bottle-author"
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
                     placeholder="Anonymous, or your name"

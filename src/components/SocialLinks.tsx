@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "@/lib/motion";
 
 const socials = [
   { label: "Twitter / X", handle: "@BurkeRuder", href: "https://x.com/BurkeRuder", icon: "𝕏" },

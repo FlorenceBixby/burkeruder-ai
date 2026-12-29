@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "@/lib/motion";
 
 const elements = [
   { emoji: "🐠", x: "8%", y: "20%", delay: 0, duration: 7, size: "1.8rem" },

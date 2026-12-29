@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "@/lib/motion";
 
 export default function Avatar() {
   return (
@@ -26,9 +26,13 @@ export default function Avatar() {
             animate={{ y: [0, -8, 0] }}
             transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/avatar.png"
+              src="/avatar-480.webp"
+              srcSet="/avatar-480.webp 480w, /avatar-840.webp 840w"
+              sizes="(min-width: 900px) 400px, 240px"
+              width={1347}
+              height={1167}
+              fetchPriority="high"
               alt="Burke Ruder — Zissou style"
               style={{
                 display: "block",

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, reducedMotion } from "@/lib/motion";
 
 export default function CurtainReveal() {
   const [visible, setVisible] = useState(false);
@@ -8,6 +8,7 @@ export default function CurtainReveal() {
     // Only show on first visit per session
     if (!sessionStorage.getItem("curtain_shown")) {
       sessionStorage.setItem("curtain_shown", "1");
+      if (reducedMotion) return;
       setVisible(true);
       const t = setTimeout(() => setVisible(false), 1200);
       return () => clearTimeout(t);
