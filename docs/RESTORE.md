@@ -78,7 +78,7 @@ This turns on the nightly copy and then releases from CI. Do the steps in this o
    - Account: Cloudflare Pages Edit, Workers Scripts Edit
    - Zone `burkeruder.ai`: Workers Routes Edit, Zone Read
 
-   Put it in the `production` environment as the secret `CLOUDFLARE_API_TOKEN`, with the account's id as `CLOUDFLARE_ACCOUNT_ID`. Not as repository secrets: every branch's jobs can read those.
+   Put it in the `production` environment as the secret `CLOUDFLARE_API_TOKEN`, with the account's id as `CLOUDFLARE_ACCOUNT_ID`. Not as repository secrets.
 4. **Private bucket:** `npx wrangler r2 bucket create burkeruder-ai-backups`. Leave its public access off.
 5. **Turn on the copy:** set the repository variable `BACKUPS` to `on`.
 6. **Publish it by hand, once:** GitHub, Actions, "Backup Worker", "Run workflow", on `main`. Later changes to `workers/backup` publish themselves.

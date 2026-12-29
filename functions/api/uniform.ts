@@ -1,5 +1,6 @@
 import { CAP_MESSAGE, reserveSpend } from "../_shared/spend.ts";
-import { checkRateLimit, requestIp } from "../_shared/rate-limit.ts";
+import { checkRateLimit, requestIp, returnTry } from "../_shared/rate-limit.ts";
+import { cleanPhoto } from "../_shared/photo-clean.ts";
 import { IMAGE_MIME, MAX_PHOTO_BYTES, MAX_PHOTO_FORM_BYTES, isFalMediaUrl, newPhotoKey, readCapped, sniffImage } from "../_shared/photo.ts";
 
 interface Env {
@@ -18,6 +19,9 @@ const PROMPT =
 const NEGATIVE_PROMPT =
   "deformed, distorted, disfigured, blurry, bad anatomy, wrong hands, extra limbs, missing limbs, watermark, text";
 
+// Each visitor's daily share: a tenth of the day's pictures (DEFAULT_CAPS.fal).
+const TRIES_A_DAY = 4;
+
 const UNIFORM_FAILED = "We couldn't make your uniform photo just now. Please try again later, or use your original photo.";
 
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
@@ -31,19 +35,31 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       return Response.json({ error: "No photo provided" }, { status: 400 });
     }
     if (file.size > MAX_PHOTO_BYTES) return Response.json({ error: "Photo must be under 5MB" }, { status: 400 });
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const upload = new Uint8Array(await file.arrayBuffer());
     // Identify the image by its bytes, not by the client's file name or type.
-    const inputKind = sniffImage(bytes);
+    const inputKind = sniffImage(upload);
     if (!inputKind) return Response.json({ error: "Please upload a JPG, PNG or WebP photo." }, { status: 400 });
 
-    // After the file checks, so a wrong file doesn't use up one of the visitor's tries.
-    if (!(await checkRateLimit(ctx.env.DB, requestIp(ctx.request), "uniform", 5))) {
+    // Reading a photo is work too, so files are counted before it, more generously.
+    const ip = requestIp(ctx.request);
+    if (!(await checkRateLimit(ctx.env.DB, ip, "uniform-file", 20))) {
       return Response.json({ error: "Too many requests. Try again in an hour." }, { status: 429 });
+    }
+    // Only the picture leaves here: no place, date or camera.
+    const bytes = cleanPhoto(upload, inputKind);
+    if (!bytes) return Response.json({ error: "We couldn't read that photo. Please try another one." }, { status: 400 });
+
+    // After the file checks, so a wrong file doesn't use up one of the visitor's tries.
+    if (!(await checkRateLimit(ctx.env.DB, ip, "uniform", TRIES_A_DAY, 24 * 3600))) {
+      return Response.json({ error: "You've used today's uniform photos. Try again tomorrow, or use your original photo." }, { status: 429 });
     }
 
     // Hard spend cap (fal.ai): refuse before any paid call is made. Fails closed.
     const spend = await reserveSpend(ctx.env.DB, "fal", ctx.env);
-    if (!spend.ok) return Response.json({ error: CAP_MESSAGE }, { status: 503 });
+    if (!spend.ok) {
+      await returnTry(ctx.env.DB, ip, "uniform");
+      return Response.json({ error: CAP_MESSAGE }, { status: 503 });
+    }
 
     const initRes = await fetch("https://rest.alpha.fal.ai/storage/upload/initiate", {
       method: "POST",

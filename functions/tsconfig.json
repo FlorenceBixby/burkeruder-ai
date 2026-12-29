@@ -13,7 +13,8 @@
   },
   "include": [
     "**/*.ts",
-    "../src/lib/agents.ts"
+    "../src/lib/agents.ts",
+    "../src/lib/crew-links.ts"
   ],
   "exclude": [
     "**/*.test.ts",

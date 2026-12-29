@@ -1,10 +1,12 @@
 import { renderActionPage, renderConfirmPage } from "./action-page.ts";
+import { visible } from "../../src/lib/crew-links.ts";
+import { NOT_CHECKED, wasChecked } from "./photo-check.ts";
 
 // Emailed approve/reject tokens live this long.
 export const TOKEN_TTL_SECONDS = 14 * 24 * 3600;
 
 interface TokenRow { crew_id: string; action: string; used: number; created_at: number }
-interface MemberRow { name: string; role: string; approved: number }
+interface MemberRow { name: string; role: string; approved: number; photo_key: string | null }
 
 const RED = "#C0392B";
 const GREY = "#888";
@@ -55,18 +57,20 @@ export async function approveCrewMember(db: D1Database, id: string): Promise<num
 
 // GET: show what would happen and ask for confirmation. Changes NOTHING, so mail
 // scanners, link previews and prefetchers that open the link are harmless.
-export async function viewAction(db: D1Database, token: string | null, now = Math.floor(Date.now() / 1000)): Promise<Response> {
+export async function viewAction(db: D1Database, token: string | null, now = Math.floor(Date.now() / 1000), photos?: R2Bucket): Promise<Response> {
   if (!token) return renderActionPage("Invalid Link", "This link is missing a token.", RED);
   const row = await lookup(db, token);
   const bad = badToken(row, now);
   if (bad) return bad;
-  const member = await db.prepare("SELECT name, role, approved FROM crew WHERE id = ?").bind(row!.crew_id).first<MemberRow>();
+  const member = await db.prepare("SELECT name, role, approved, photo_key FROM crew WHERE id = ?").bind(row!.crew_id).first<MemberRow>();
   if (!member) return renderActionPage("Not Found", "This crew member no longer exists.", GREY);
 
   const approve = row!.action === "approve";
+  const unchecked = approve && member.photo_key && !(photos && (await wasChecked(photos, member.photo_key)));
   return renderConfirmPage({
     heading: approve ? "Approve this crew member?" : "Reject this application?",
-    message: `${member.name} — ${member.role}`,
+    note: unchecked ? NOT_CHECKED : undefined,
+    message: `${visible(member.name)} — ${visible(member.role)}`,
     buttonLabel: approve ? "Approve" : "Reject",
     color: approve ? GREEN : DARK_RED,
     postPath: `/api/crew-action?t=${encodeURIComponent(token)}`,
@@ -91,7 +95,7 @@ export async function performAction(db: D1Database, token: string | null, now = 
   await db.prepare("UPDATE action_tokens SET used = 1 WHERE crew_id = ?").bind(row.crew_id).run();
 
   try {
-    const member = await db.prepare("SELECT name, role, approved FROM crew WHERE id = ?").bind(row.crew_id).first<MemberRow>();
+    const member = await db.prepare("SELECT name, role, approved FROM crew WHERE id = ?").bind(row.crew_id).first<Omit<MemberRow, "photo_key">>();
     if (!member) return renderActionPage("Not Found", "This crew member no longer exists.", GREY);
 
     if (row.action === "approve") {

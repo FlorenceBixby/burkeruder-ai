@@ -24,7 +24,7 @@ export function renderActionPage(title: string, message: string, color: string):
       <div style="position:absolute;top:0;left:0;right:0;height:4px;background:${c}"></div>
       <div style="font-family:'Courier New',monospace;font-size:10px;letter-spacing:3px;color:#888;text-transform:uppercase;margin-bottom:24px;">TEAM ZISSOU</div>
       <h1 style="font-style:italic;font-size:1.8rem;margin-bottom:16px;color:${c}">${t}</h1>
-      <p style="font-family:'Courier New',monospace;font-size:0.8rem;color:#555;line-height:1.8;">${m}</p>
+      <p style="font-family:'Courier New',monospace;font-size:0.8rem;color:#555;line-height:1.8;overflow-wrap:anywhere;">${m}</p>
       <a href="https://burkeruder.ai/crew" style="display:inline-block;margin-top:32px;padding:10px 24px;border:2px solid #ddd;font-family:'Courier New',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#555;text-decoration:none;">View the Manifest</a>
     </div>
     </body></html>`,
@@ -36,6 +36,8 @@ export function renderActionPage(title: string, message: string, color: string):
 // state only changes when the button below POSTs. `postPath` is built by the caller.
 export function renderConfirmPage(opts: {
   heading: string;
+  /** Our own words, kept apart from the submitted text in `message`. */
+  note?: string;
   message: string;
   buttonLabel: string;
   color: string;
@@ -43,6 +45,7 @@ export function renderConfirmPage(opts: {
 }): Response {
   const t = escapeHtml(opts.heading);
   const m = escapeHtml(opts.message);
+  const note = opts.note ? `<p style="font-family:'Courier New',monospace;font-size:0.85rem;font-weight:bold;color:#C0392B;line-height:1.6;margin-bottom:16px;">${escapeHtml(opts.note)}</p>` : "";
   const b = escapeHtml(opts.buttonLabel);
   const c = /^#[0-9a-fA-F]{3,8}$/.test(opts.color) ? opts.color : "#888";
   const action = escapeHtml(opts.postPath);
@@ -54,7 +57,8 @@ export function renderConfirmPage(opts: {
       <div style="position:absolute;top:0;left:0;right:0;height:4px;background:${c}"></div>
       <div style="font-family:'Courier New',monospace;font-size:10px;letter-spacing:3px;color:#888;text-transform:uppercase;margin-bottom:24px;">TEAM ZISSOU</div>
       <h1 style="font-style:italic;font-size:1.8rem;margin-bottom:16px;color:${c}">${t}</h1>
-      <p style="font-family:'Courier New',monospace;font-size:0.8rem;color:#555;line-height:1.8;">${m}</p>
+      ${note}
+      <p style="font-family:'Courier New',monospace;font-size:0.8rem;color:#555;line-height:1.8;overflow-wrap:anywhere;">${m}</p>
       <form method="POST" action="${action}" style="margin-top:32px;">
         <button type="submit" style="padding:12px 32px;background:${c};border:none;color:#F5F0E8;font-family:'Courier New',monospace;font-size:12px;letter-spacing:2px;text-transform:uppercase;">${b}</button>
       </form>

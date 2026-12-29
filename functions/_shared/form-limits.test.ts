@@ -19,7 +19,8 @@ const SCHEMA = readFileSync(new URL("../../schema.sql", import.meta.url), "utf8"
       (sql, c) => (new RegExp(`\\n\\s*${c} `).test(sql) ? sql : `${sql},\n  ${c} TEXT`), body) + "\n);");
 
 const TOKEN = "test-admin-token";
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+// One real pixel.
+const PNG = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
 

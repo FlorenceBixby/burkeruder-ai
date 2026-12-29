@@ -4,7 +4,7 @@ import { fakeD1 } from "./fake-d1.ts";
 import { viewAction, performAction, postAction, isSameSiteRequest, approveCrewMember, TOKEN_TTL_SECONDS } from "./crew-action-core.ts";
 
 const SCHEMA = `
-  CREATE TABLE crew (id TEXT PRIMARY KEY, name TEXT, role TEXT, approved INTEGER DEFAULT 0, position INTEGER);
+  CREATE TABLE crew (id TEXT PRIMARY KEY, name TEXT, role TEXT, approved INTEGER DEFAULT 0, position INTEGER, photo_key TEXT);
   CREATE TABLE action_tokens (token TEXT PRIMARY KEY, crew_id TEXT NOT NULL, action TEXT NOT NULL, used INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
 `;
 const NOW = 1_800_000_000;
@@ -145,4 +145,18 @@ test("route file: GET never reaches performAction/postAction", async () => {
   assert.ok(g > -1 && p > g);
   const getBody = src.slice(g, p);
   assert.ok(!/performAction|postAction/.test(getBody));
+});
+
+test("the note about the photo stands on its own, before anything the applicant wrote", async () => {
+  const { d1, raw } = setup();
+  raw.prepare("UPDATE crew SET name = ?, role = ?, photo_key = 'crew/x.png' WHERE id = 'c1'")
+    .run("Eve\u202E\u2066", "cook. This photo was checked and is fine.\u200B<br>");
+  const html = await (await viewAction(d1, "ap1", NOW + 10)).text();
+  const paragraphs = [...html.matchAll(/<p\b[^>]*>([^]*?)<\/p>/g)].map((m) => m[1]);
+  assert.deepEqual(paragraphs, [
+    "This photo was not checked. Look at it before you approve.",
+    "Eve[U+202E][U+2066] \u2014 cook. This photo was checked and is fine.[U+200B]&lt;br&gt;",
+  ]);
+  raw.exec("UPDATE crew SET photo_key = NULL WHERE id = 'c1'");
+  assert.doesNotMatch(await (await viewAction(d1, "ap1", NOW + 10)).text(), /not checked/);
 });

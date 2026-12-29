@@ -1,7 +1,8 @@
 import { ADMIN_WAIT_MESSAGE, checkAdmin } from "../_shared/admin-gate.ts";
 import { approveCrewMember } from "../_shared/crew-action-core.ts";
 import { MAX_TEXT, readJson, text, tooLong } from "../_shared/input.ts";
-interface Env { DB: D1Database; ADMIN_TOKEN: string; }
+import { wasChecked } from "../_shared/photo-check.ts";
+interface Env { DB: D1Database; PHOTOS: R2Bucket; ADMIN_TOKEN: string; }
 
 // Same-origin only: the admin page is served from this site, so no CORS headers are sent.
 const CORS = { "Cache-Control": "no-store" };
@@ -19,9 +20,10 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   if (request.method === "GET") {
     if (section === "crew") {
       const { results } = await env.DB.prepare(
-        "SELECT id, name, role, site_url, photo_key, bio, email, twitter, created_at FROM crew WHERE approved = 0 ORDER BY created_at DESC"
-      ).all();
-      return Response.json(results, { headers: CORS });
+        "SELECT id, name, role, site_url, photo_key, bio, email, twitter, github, linkedin, discord, instagram, created_at FROM crew WHERE approved = 0 ORDER BY created_at DESC"
+      ).all<{ photo_key: string | null }>();
+      const waiting = await Promise.all(results.map(async (m) => ({ ...m, photo_checked: !!m.photo_key && (await wasChecked(env.PHOTOS, m.photo_key)) })));
+      return Response.json(waiting, { headers: CORS });
     }
     if (section === "approved-crew") {
       const { results } = await env.DB.prepare(
