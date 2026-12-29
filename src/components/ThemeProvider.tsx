@@ -9,6 +9,7 @@ const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({
 // The visitor's saved choice. Read as an outside value, so the first render still matches the
 // built page. Kept here as well for browsers that block localStorage.
 let chosen: Theme | null = null;
+let unsaved = false;
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -27,7 +28,7 @@ function savedTheme(): Theme {
 
 function saveTheme(theme: Theme) {
   chosen = theme;
-  try { localStorage.setItem("theme", theme); } catch { /* the choice lasts until the page is closed */ }
+  try { localStorage.setItem("theme", theme); } catch { unsaved = true; } // lasts until the page is closed
   listeners.forEach((listener) => listener());
 }
 
@@ -36,6 +37,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    // A page change resets the attribute, and the page's own script can't restore a choice that
+    // couldn't be saved.
+    const restore = () => { if (unsaved) document.documentElement.setAttribute("data-theme", theme); };
+    document.addEventListener("astro:after-swap", restore);
+    return () => document.removeEventListener("astro:after-swap", restore);
   }, [theme]);
 
   const toggle = () => saveTheme(theme === "light" ? "dark" : "light");

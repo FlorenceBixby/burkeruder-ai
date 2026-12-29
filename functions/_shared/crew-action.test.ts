@@ -160,3 +160,16 @@ test("the note about the photo stands on its own, before anything the applicant 
   raw.exec("UPDATE crew SET photo_key = NULL WHERE id = 'c1'");
   assert.doesNotMatch(await (await viewAction(d1, "ap1", NOW + 10)).text(), /not checked/);
 });
+
+test("the pages after a button write unseen characters out too", async () => {
+  const { d1, raw } = setup();
+  raw.prepare("UPDATE crew SET name = ?, role = ? WHERE id IN ('c1', 'c2')").run("Eve\u202E", "cook\u200B");
+  const page = async (token: string) => (await performAction(d1, token, NOW + 1)).text();
+
+  const welcome = await page("ap1");
+  assert.ok(welcome.includes("Eve[U+202E] has been approved as cook[U+200B]"), welcome);
+  raw.exec("UPDATE action_tokens SET used = 0 WHERE token = 'ap1'");
+  assert.ok((await page("ap1")).includes("Eve[U+202E] is already on the manifest."));
+  raw.exec("UPDATE crew SET approved = 0 WHERE id = 'c2'; INSERT INTO action_tokens VALUES ('rj2','c2','reject',0," + NOW + ")");
+  assert.ok((await page("rj2")).includes("Eve[U+202E]&#39;s application has been rejected"));
+});

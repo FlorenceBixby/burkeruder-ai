@@ -5,6 +5,7 @@ import { call, fakeD1 } from "./fake-d1.ts";
 import { onRequest as crew } from "../api/crew.ts";
 import { onRequest as admin } from "../api/admin.ts";
 import { onRequestGet as actionPage } from "../api/crew-action.ts";
+import { checkPhoto } from "./photo-check.ts";
 
 const SCHEMA = readFileSync(new URL("../../schema.sql", import.meta.url), "utf8");
 const API = "https://burkeruder.ai/api";
@@ -136,4 +137,17 @@ test("the model is sent the photo itself and asked once, for one plain answer", 
   assert.equal(input.image, `data:image/png;base64,${Buffer.from(PNG).toString("base64")}`);
   assert.equal(input.stream, false);
   assert.match(String(input.question), /yes.*no/);
+});
+
+test("a listener that throws leaves every verdict as it is", async () => {
+  const listener = () => { throw new Error("the listener broke"); };
+  for (const [reply, verdict] of [
+    [says("no"), "passed"],
+    [says("yes"), "refused"],
+    [says("hard to say"), "unknown"],
+    [{ error: "no answer field" }, "unknown"],
+  ] as const) {
+    const ai = { run: async () => reply } as unknown as Ai;
+    assert.equal(await quiet(() => checkPhoto(ai, PNG, "png", listener)), verdict, JSON.stringify(reply));
+  }
 });

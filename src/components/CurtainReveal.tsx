@@ -1,9 +1,19 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { motion, AnimatePresence, reducedMotion } from "@/lib/motion";
 
-// Only on the first visit of a session. Decided once, before the visit is noted.
+// Only on the first visit of a session. Decided once, before the visit is noted. Where the browser
+// blocks storage the visit can't be noted, so there is no curtain.
 let due: boolean | undefined;
-const curtainDue = () => (due ??= !sessionStorage.getItem("curtain_shown") && !reducedMotion);
+function curtainDue() {
+  if (due === undefined) {
+    try {
+      due = !sessionStorage.getItem("curtain_shown") && !reducedMotion;
+    } catch {
+      due = false;
+    }
+  }
+  return due;
+}
 const never = () => () => {};
 
 export default function CurtainReveal() {
@@ -13,7 +23,7 @@ export default function CurtainReveal() {
 
   useEffect(() => {
     curtainDue();
-    sessionStorage.setItem("curtain_shown", "1");
+    try { sessionStorage.setItem("curtain_shown", "1"); } catch { /* blocked */ }
     const t = setTimeout(() => setDone(true), 1200);
     return () => clearTimeout(t);
   }, []);

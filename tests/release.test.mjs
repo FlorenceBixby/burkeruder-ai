@@ -242,3 +242,11 @@ test("each release job checks for itself that its commit is still the newest on 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("the reunion release looks at every file the page is made from", () => {
+  const worker = readFileSync(new URL("../reunion-site/worker.js", import.meta.url), "utf8");
+  const made = ["worker.js", "wrangler.toml", ...[...worker.matchAll(/^import .* from "\.\/([^"]+)";$/gm)].map((m) => m[1])];
+  assert.ok(made.length > 2, "the page imports a file of its own");
+  const looked = workflow("ci.yml").match(/SHA=\$\(git log -1 --format=%H -- ([^)]+)\)/)[1].split(" ");
+  assert.deepEqual(looked.sort(), made.map((f) => `reunion-site/${f}`).sort());
+});

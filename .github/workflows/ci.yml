@@ -164,7 +164,7 @@ jobs:
         id: page
         if: steps.newest.outputs.yes == 'true'
         run: |
-          SHA=$(git log -1 --format=%H -- reunion-site/worker.js reunion-site/wrangler.toml)
+          SHA=$(git log -1 --format=%H -- reunion-site/worker.js reunion-site/wrangler.toml reunion-site/motion-11.18.2.txt)
           NEEDED=$(PAGE_SHA="$SHA" node scripts/release.mjs reunion-needed)
           echo "stamp=$SHA.$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
           echo "$NEEDED" | tee -a "$GITHUB_OUTPUT"

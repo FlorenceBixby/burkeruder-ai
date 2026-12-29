@@ -43,7 +43,7 @@ export default function AdminPage() {
       setData(d);
       setAuthed(true);
       setSection(sec);
-      await loadModels(tok);
+      void loadModels(tok); // The list doesn't wait for these.
     } catch {
       setMsg("Access denied.");
     } finally {
@@ -55,7 +55,8 @@ export default function AdminPage() {
   async function loadModels(tok: string) {
     try {
       const r = await fetch("/api/admin?section=models", { headers: { Authorization: `Bearer ${tok}` } });
-      setModels(r.ok ? await r.json() as ModelHealth[] : null);
+      const body: unknown = r.ok ? await r.json() : null;
+      setModels(Array.isArray(body) ? body as ModelHealth[] : null);
     } catch {
       setModels(null);
     }

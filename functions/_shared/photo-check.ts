@@ -42,7 +42,12 @@ export async function checkPhoto(ai: Ai, bytes: Uint8Array, kind: ImageKind, ans
     const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("no answer in time")), WAIT_MS); });
     const reply = await Promise.race([run, late]);
     const verdict = readVerdict(reply);
-    answered?.(verdict !== "unknown" ? "good" : typeof answerIn(reply) === "string" ? "unclear" : "failed");
+    // In a try of its own: a listener that throws must not change the verdict.
+    try {
+      answered?.(verdict !== "unknown" ? "good" : typeof answerIn(reply) === "string" ? "unclear" : "failed");
+    } catch (e) {
+      console.error("photo check: couldn't pass on how the model did:", e instanceof Error ? e.message.slice(0, 200) : "unknown");
+    }
     if (verdict === "unknown") console.error("photo check: the answer wasn't a clear yes or no");
     return verdict;
   } catch (e) {
