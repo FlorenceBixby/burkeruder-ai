@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useSyncExternalStore } from "react";
 import { motion, AnimatePresence } from "@/lib/motion";
 import ChapterReveal from "@/components/ChapterReveal";
 
@@ -25,6 +25,9 @@ const SOCIALS = [
   { name: "instagram", label: "Instagram",     placeholder: "@handle" },
   { name: "email",     label: "Email (private)", placeholder: "you@example.com" },
 ];
+
+const never = () => () => {};
+const roleInLink = () => new URLSearchParams(window.location.search).get("role") ?? "";
 
 const INPUT: React.CSSProperties = {
   width: "100%",
@@ -55,18 +58,16 @@ export default function JoinPage() {
   const [uniformUrl, setUniformUrl] = useState<string | null>(null);
   const [uniformStatus, setUniformStatus] = useState<"idle" | "generating" | "done" | "error">("idle");
   const [uniformError, setUniformError] = useState("");
-  const [selectedRole, setSelectedRole] = useState("");
+  // A link such as /join/?role=... picks the role until the visitor picks another.
+  const linkedRole = useSyncExternalStore(never, roleInLink, () => "");
+  const [pickedRole, setSelectedRole] = useState<string | null>(null);
+  const selectedRole = pickedRole ?? linkedRole;
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [bioValue, setBioValue] = useState("");
   const [transformedBio, setTransformedBio] = useState<string | null>(null);
   const [bioStatus, setBioStatus] = useState<"idle" | "transforming" | "done" | "error">("idle");
   const [bioError, setBioError] = useState("");
-
-  useEffect(() => {
-    const role = new URLSearchParams(window.location.search).get("role");
-    if (role) setSelectedRole(role);
-  }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

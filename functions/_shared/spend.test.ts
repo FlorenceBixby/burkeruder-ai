@@ -6,8 +6,8 @@ import { reserveSpend, capsFor, evaluateSpend, DEFAULT_CAPS, dayKey, monthKey } 
 
 const SCHEMA = `CREATE TABLE spend_counters (service TEXT NOT NULL, period TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (service, period));`;
 const T = new Date("2026-12-19T15:00:00Z");
-const count = (raw: any, service: string, period: string) =>
-  (raw.prepare("SELECT count FROM spend_counters WHERE service=? AND period=?").get(service, period) as any)?.count ?? 0;
+const count = (raw: ReturnType<typeof fakeD1>["raw"], service: string, period: string) =>
+  (raw.prepare("SELECT count FROM spend_counters WHERE service=? AND period=?").get(service, period) as { count: number } | undefined)?.count ?? 0;
 
 test("reserves until the daily cap, then refuses without incrementing further", async () => {
   const { d1, raw } = fakeD1(SCHEMA);

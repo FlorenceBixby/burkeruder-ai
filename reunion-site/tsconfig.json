@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["worker.js"]
+  "include": ["worker.js", "text.d.ts"]
 }

@@ -1,5 +1,4 @@
 import { motion } from "@/lib/motion";
-import ChapterReveal from "@/components/ChapterReveal";
 import ProjectCard from "@/components/ProjectCard";
 import FloatingElements from "@/components/FloatingElements";
 import { projects } from "@/lib/projects";

@@ -5,6 +5,7 @@ import { PUBLIC_CREW_SELECT, toPublicCrew } from "../_shared/crew-public.ts";
 import { buildApplicantEmail } from "../_shared/crew-email.ts";
 import { IMAGE_MIME, MAX_PHOTO_BYTES, MAX_PHOTO_FORM_BYTES, newPhotoKey, ownPhotoKey, sniffImage } from "../_shared/photo.ts";
 import { CHECKED_NOTE, checkPhoto } from "../_shared/photo-check.ts";
+import { noteModelAnswer, type ModelOutcome } from "../_shared/model-health.ts";
 import { cleanPhoto } from "../_shared/photo-clean.ts";
 
 const BLOCKLIST = [
@@ -143,7 +144,9 @@ export const onRequest: PagesFunction<Env> = async (context) => {
           if (!spend.ok) {
             return Response.json({ error: "Photo checks are unavailable right now. Remove the photo to join without one, or try again later." }, { status: 503, headers: CORS });
           }
-          const verdict = await checkPhoto(env.AI, bytes, kind);
+          let outcome: ModelOutcome = "failed";
+          const verdict = await checkPhoto(env.AI, bytes, kind, (o) => { outcome = o; });
+          await noteModelAnswer(env.DB, "photo-check", outcome);
           if (verdict === "refused") {
             return Response.json({ error: "The captain reviewed your photo and respectfully declined." }, { status: 400, headers: CORS });
           }
@@ -190,7 +193,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ to: "burke.ruder@gmail.com", toName: "Burke", ...mail }),
       });
-    } catch (_) { /* don't fail the submission if email errors */ }
+    } catch { /* don't fail the submission if email errors */ }
 
     return Response.json({ success: true, id, message: "You're on the manifest — pending captain's approval." }, { headers: CORS });
   }

@@ -1,18 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { motion, AnimatePresence, reducedMotion } from "@/lib/motion";
 
+// Only on the first visit of a session. Decided once, before the visit is noted.
+let due: boolean | undefined;
+const curtainDue = () => (due ??= !sessionStorage.getItem("curtain_shown") && !reducedMotion);
+const never = () => () => {};
+
 export default function CurtainReveal() {
-  const [visible, setVisible] = useState(false);
+  const first = useSyncExternalStore(never, curtainDue, () => false);
+  const [done, setDone] = useState(false);
+  const visible = first && !done;
 
   useEffect(() => {
-    // Only show on first visit per session
-    if (!sessionStorage.getItem("curtain_shown")) {
-      sessionStorage.setItem("curtain_shown", "1");
-      if (reducedMotion) return;
-      setVisible(true);
-      const t = setTimeout(() => setVisible(false), 1200);
-      return () => clearTimeout(t);
-    }
+    curtainDue();
+    sessionStorage.setItem("curtain_shown", "1");
+    const t = setTimeout(() => setDone(true), 1200);
+    return () => clearTimeout(t);
   }, []);
 
   return (

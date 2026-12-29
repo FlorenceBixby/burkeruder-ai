@@ -4,6 +4,11 @@
 // to the existing /api/reunion Pages Function on burkeruder.ai (CORS already open) rather
 // than duplicating that backend — this Worker is presentation only, no D1 binding of its own.
 
+// Our own copy of motion 11.18.2 (MIT, its license is at the top of the file), served by this
+// Worker so the page does not depend on another host for it. The version is in both names.
+import MOTION from "./motion-11.18.2.txt";
+
+const MOTION_PATH = "/motion-11.18.2.js";
 const API_BASE = "https://burkeruder.ai/api/reunion";
 const REUNION_YEAR = 2027;
 
@@ -23,7 +28,7 @@ const MONTHS = [
 const API_ORIGIN = new URL(API_BASE).origin;
 const CSP = [
   "default-src 'none'",
-  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+  "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src https://fonts.gstatic.com",
   `connect-src ${API_ORIGIN}`,
@@ -47,6 +52,11 @@ export default {
    */
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === MOTION_PATH) {
+      return new Response(MOTION, {
+        headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "public, max-age=31536000, immutable", ...SECURITY_HEADERS },
+      });
+    }
     if (url.pathname !== "/" && url.pathname !== "/index.html") {
       return new Response("Not found", { status: 404, headers: SECURITY_HEADERS });
     }
@@ -458,7 +468,7 @@ footer p { font-size: 0.7rem; color: var(--muted); }
 
 <script>
 // Plain script, no imports — owns everything the page actually needs to work. A separate
-// module script below only adds decorative motion on top; if that CDN import ever fails,
+// module script below only adds decorative motion on top; if that import ever fails,
 // this script keeps working exactly as it does right now. The two talk one way only:
 // this script dispatches CustomEvents, the motion script listens. Nothing here reads back.
 (function () {
@@ -1041,11 +1051,11 @@ footer p { font-size: 0.7rem; color: var(--muted); }
 </script>
 
 <script type="module">
-// Decoration only — isolated from the functional script above on purpose. If this CDN
+// Decoration only — isolated from the functional script above on purpose. If this
 // import ever fails, the calendar, submit button and standings above still work exactly
 // as they do now; only the motion is lost. Everything here is driven by CustomEvents the
 // functional script fires, so this file never needs to know how any of that works.
-import { animate, stagger, inView, scroll, spring } from 'https://cdn.jsdelivr.net/npm/motion@11.18.2/+esm';
+import { animate, stagger, inView, scroll, spring } from '${MOTION_PATH}';
 
 var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 

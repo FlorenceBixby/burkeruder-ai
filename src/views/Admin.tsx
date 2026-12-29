@@ -13,6 +13,8 @@ const SECTION_LABELS: Record<Section, string> = {
   subscribers: "Subscribers",
 };
 
+interface ModelHealth { tool: "bio" | "photo-check"; good: number | null; unclear: number | null; failed: number | null; }
+const MODEL_NAMES = { bio: "Bio tool model", "photo-check": "Photo check model" };
 interface CrewItem extends LinkFields { id: string; name: string; role: string; bio?: string; email?: string; photo_key?: string; photo_checked?: boolean; position?: number; created_at: string; }
 interface BottleItem { id: string; message: string; author?: string; created_at: string; }
 interface LogItem { id: string; day: number; title: string; body: string; published: number; created_at: string; }
@@ -25,6 +27,7 @@ export default function AdminPage() {
   const [data, setData] = useState<(CrewItem | BottleItem | LogItem | SubItem)[]>([]);
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState("");
+  const [models, setModels] = useState<ModelHealth[] | null>([]);
 
   const [logDay, setLogDay] = useState("");
   const [logTitle, setLogTitle] = useState("");
@@ -40,10 +43,21 @@ export default function AdminPage() {
       setData(d);
       setAuthed(true);
       setSection(sec);
+      await loadModels(tok);
     } catch {
       setMsg("Access denied.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  // On its own: notes that can't be loaded must not look like a refused sign-in.
+  async function loadModels(tok: string) {
+    try {
+      const r = await fetch("/api/admin?section=models", { headers: { Authorization: `Bearer ${tok}` } });
+      setModels(r.ok ? await r.json() as ModelHealth[] : null);
+    } catch {
+      setModels(null);
     }
   }
 
@@ -144,6 +158,20 @@ export default function AdminPage() {
               </button>
             ))}
           </div>
+        </div>
+
+        <div style={{ marginBottom: "24px", fontFamily: "Courier New, monospace", fontSize: "0.65rem", lineHeight: 1.8 }}>
+          {!models && <div style={{ color: "var(--muted)" }}>Model notes couldn't be loaded.</div>}
+          {models?.map(({ tool, good, unclear, failed }) => {
+            // Whatever happened last decides; a failure is the only one in red.
+            const failing = failed !== null && failed > Math.max(good ?? 0, unclear ?? 0);
+            const unsure = !failing && unclear !== null && unclear > (good ?? 0);
+            return (
+              <div key={tool} style={{ color: failing ? "#C0392B" : "var(--muted)", fontWeight: failing ? 700 : 400 }}>
+                {MODEL_NAMES[tool]}: {failing && `failed ${new Date(failed).toLocaleString()} · `}{unsure && `no clear answer ${new Date(unclear).toLocaleString()} · `}last good answer {good ? new Date(good).toLocaleString() : "none recorded yet"}
+              </div>
+            );
+          })}
         </div>
 
         {msg && (
