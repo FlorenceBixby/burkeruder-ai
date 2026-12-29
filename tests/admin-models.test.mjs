@@ -79,6 +79,7 @@ test("notes that fail late don't hide the notes of a newer request", async (t) =
   const slow = held();
   let asked = 0;
   const page = open(t, (section) => {
+    if (section === "spend") return Response.json([]);
     if (section !== "models") return Response.json(CREW);
     return ++asked === 1 ? slow.reply : Response.json([GOOD]);
   });

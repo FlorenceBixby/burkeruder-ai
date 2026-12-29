@@ -24,6 +24,16 @@ function modelNotes(body: unknown): ModelHealth[] | null {
   return notes.length || !body.length ? notes : null;
 }
 
+interface Spend { service: "fal" | "anthropic" | "ai"; day: number; dayCap: number; month: number; monthCap: number; level: "warn" | "full" | null; }
+const SPEND_NAMES = { fal: "Uniform pictures", anthropic: "Bios", ai: "Photo checks" };
+
+// The counts as they can be shown, or null when the reply isn't them.
+function spendCounts(body: unknown): Spend[] | null {
+  const count = (v: unknown) => typeof v === "number";
+  const good = (e: Spend) => Object.hasOwn(SPEND_NAMES, e?.service) && count(e.day) && count(e.dayCap) && count(e.month) && count(e.monthCap);
+  return Array.isArray(body) && body.every(good) ? body as Spend[] : null;
+}
+
 // Whatever happened last decides; only a failure counts as one.
 const isFailing = ({ good, unclear, failed }: ModelHealth) => failed !== null && failed > Math.max(good ?? 0, unclear ?? 0);
 
@@ -64,6 +74,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState("");
   const [models, setModels] = useState<ModelHealth[] | null>([]);
+  const [spend, setSpend] = useState<Spend[] | null>([]);
 
   // Counts the loads: only the newest one may change the page.
   const latest = useRef(0);
@@ -119,7 +130,9 @@ export default function AdminPage() {
       setAuthed(true);
       setSection(sec);
       rest();
-      void loadModels(tok, mine); // The list doesn't wait for these.
+      // The list doesn't wait for these.
+      void loadModels(tok, mine);
+      void loadSpend(tok, mine);
     } catch {
       if (mine === latest.current) {
         wanted.current = section;
@@ -141,6 +154,15 @@ export default function AdminPage() {
       if (r.ok) notes = modelNotes(await r.json());
     } catch { /* not loaded */ }
     if (mine === latest.current) setModels(notes);
+  }
+
+  async function loadSpend(tok: string, mine: number) {
+    let counts: Spend[] | null = null;
+    try {
+      const r = await fetch("/api/admin?section=spend", { headers: { Authorization: `Bearer ${tok}` } });
+      if (r.ok) counts = spendCounts(await r.json());
+    } catch { /* not loaded */ }
+    if (mine === latest.current) setSpend(counts);
   }
 
   // One action at a time. The tab it came from reloads only if it is still the one wanted.
@@ -238,6 +260,9 @@ export default function AdminPage() {
   const logData = data as LogItem[];
   const subData = data as SubItem[];
   const failingNames = (models ?? []).filter(isFailing).map((m) => (m.tool === "bio" ? "bio tool" : "photo check"));
+  const spendNames = (level: Spend["level"]) => (spend ?? []).filter((e) => e.level === level).map((e) => SPEND_NAMES[e.service]).join(", ");
+  const spendWarning = [["Limit reached", spendNames("full")], ["Close to the limit", spendNames("warn")]]
+    .filter(([, names]) => names).map(([what, names]) => `${what}: ${names}.`).join(" ");
   const dim: React.CSSProperties = busy ? { opacity: 0.45, cursor: "progress" } : {};
 
   return (
@@ -275,6 +300,9 @@ export default function AdminPage() {
         <div style={{ marginBottom: "16px", fontFamily: "Courier New, monospace", fontSize: "0.7rem", lineHeight: 1.6 }}>
           <div data-slot="model-warning" style={{ minHeight: "3.2em", color: "#C0392B", fontWeight: 700 }}>
             {failingNames.length > 0 ? `Failed model check: ${failingNames.join(", ")}. See under the list.` : ""}
+          </div>
+          <div data-slot="spend-warning" style={{ minHeight: "3.2em", color: "#C0392B", fontWeight: 700 }}>
+            {spendWarning}
           </div>
           <div role="status" style={{ boxSizing: "border-box", minHeight: "calc(3.2em + 20px)", padding: "8px 12px", border: `2px solid ${msg ? "var(--seafoam)" : "transparent"}`, color: "var(--seafoam)" }}>
             {msg}
@@ -466,6 +494,12 @@ export default function AdminPage() {
 
         {/* Under the lists: these arrive later, and must not move a button. */}
         <div style={{ marginTop: "24px", fontFamily: "Courier New, monospace", fontSize: "0.65rem", lineHeight: 1.8 }}>
+          {!spend && <div style={{ color: "var(--muted)" }}>Spending couldn't be loaded.</div>}
+          {spend?.map(({ service, day, dayCap, month, monthCap, level }) => (
+            <div key={service} style={{ color: level ? "#C0392B" : "var(--muted)", fontWeight: level ? 700 : 400 }}>
+              {SPEND_NAMES[service]}: {day} of {dayCap} today (UTC), {month} of {monthCap} this month
+            </div>
+          ))}
           {!models && <div style={{ color: "var(--muted)" }}>Model notes couldn't be loaded.</div>}
           {models?.map((note) => {
             const { tool, good, unclear, failed } = note;

@@ -1,6 +1,7 @@
 import { ADMIN_WAIT_MESSAGE, checkAdmin } from "../_shared/admin-gate.ts";
 import { approveCrewMember } from "../_shared/crew-action-core.ts";
 import { modelHealth } from "../_shared/model-health.ts";
+import { spendToday } from "../_shared/spend.ts";
 import { MAX_TEXT, readJson, text, tooLong } from "../_shared/input.ts";
 import { wasChecked } from "../_shared/photo-check.ts";
 interface Env { DB: D1Database; PHOTOS: R2Bucket; ADMIN_TOKEN: string; }
@@ -55,6 +56,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       return Response.json(results, { headers: CORS });
     }
     if (section === "models") return Response.json(await modelHealth(env.DB), { headers: CORS });
+    if (section === "spend") return Response.json(await spendToday(env.DB, env), { headers: CORS });
     return Response.json({ error: "Unknown section" }, { status: 400, headers: CORS });
   }
 
