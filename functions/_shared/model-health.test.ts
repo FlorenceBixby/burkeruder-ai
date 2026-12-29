@@ -9,7 +9,7 @@ import { onRequest as admin } from "../api/admin.ts";
 const SCHEMA = readFileSync(new URL("../../schema.sql", import.meta.url), "utf8");
 const PNG = new Uint8Array(readFileSync(new URL("../../public/avatar.png", import.meta.url)));
 
-type Row = { tool: string; good: number | null; failed: number | null };
+type Row = { tool: string; good: number | null; unclear: number | null; failed: number | null };
 
 function setup() {
   const { d1, raw } = fakeD1(SCHEMA);
@@ -53,36 +53,58 @@ test("admin shows when the bio model last answered and last failed", async (t) =
   const realFetch = globalThis.fetch;
   t.after(() => { globalThis.fetch = realFetch; });
 
-  assert.deepEqual((await health()).bio, { tool: "bio", good: null, failed: null });
+  assert.deepEqual((await health()).bio, { tool: "bio", good: null, unclear: null, failed: null });
 
   globalThis.fetch = (async () => Response.json({ content: [{ text: "A man, precisely." }] })) as typeof fetch;
   assert.equal((await call(transformBio, bio(), env)).status, 200);
   const first = Date.now();
-  assert.deepEqual((await health()).bio, { tool: "bio", good: first, failed: null });
+  assert.deepEqual((await health()).bio, { tool: "bio", good: first, unclear: null, failed: null });
 
   for (const upstream of [
     async () => new Response("{}", { status: 404 }),
     async () => { throw new TypeError("no connection"); },
-    async () => Response.json({ content: [] }),
+    async () => new Response("not json"),
+    async () => Response.json({ type: "error" }),
   ]) {
     t.mock.timers.tick(60_000);
     globalThis.fetch = upstream as typeof fetch;
     assert.equal((await quietly(() => call(transformBio, bio(), env))).status, 502);
-    assert.deepEqual((await health()).bio, { tool: "bio", good: first, failed: Date.now() });
+    assert.deepEqual((await health()).bio, { tool: "bio", good: first, unclear: null, failed: Date.now() });
+  }
+  const failed = Date.now();
+
+  // It answered, with nothing usable: that is not the same as not answering.
+  for (const content of [[], [{ text: "  " }]]) {
+    t.mock.timers.tick(60_000);
+    globalThis.fetch = (async () => Response.json({ content })) as typeof fetch;
+    assert.equal((await quietly(() => call(transformBio, bio(), env))).status, 502);
+    assert.deepEqual((await health()).bio, { tool: "bio", good: first, unclear: Date.now(), failed });
   }
   assert.deepEqual(spentRows(), ["anthropic", "anthropic"], "the notes stay out of the spending counts");
 });
 
-test("admin shows when the photo check last answered and last failed", async (t) => {
+test("admin shows when the photo check last answered, answered unclearly and failed", async (t) => {
   const { env, health, setAnswer } = setup();
   t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 1) });
+  const check = async () => {
+    assert.equal((await quietly(() => call(crew, application(), env))).status, 200, "the application still goes through");
+    return (await health())["photo-check"];
+  };
 
-  assert.equal((await call(crew, application(), env)).status, 200);
   const first = Date.now();
-  assert.deepEqual((await health())["photo-check"], { tool: "photo-check", good: first, failed: null });
+  assert.deepEqual(await check(), { tool: "photo-check", good: first, unclear: null, failed: null });
 
-  t.mock.timers.tick(60_000);
-  setAnswer(new Error("no such model"));
-  assert.equal((await quietly(() => call(crew, application(), env))).status, 200, "the application still goes through");
-  assert.deepEqual((await health())["photo-check"], { tool: "photo-check", good: first, failed: Date.now() });
+  let unclear = null;
+  for (const answer of [{ answer: "it is hard to say" }, { result: { answer: "" } }]) {
+    t.mock.timers.tick(3_601_000); // past the hourly limit on photos
+    setAnswer(answer);
+    unclear = Date.now();
+    assert.deepEqual(await check(), { tool: "photo-check", good: first, unclear, failed: null });
+  }
+
+  for (const answer of [new Error("no such model"), { error: "no such model" }, null]) {
+    t.mock.timers.tick(3_601_000); // past the hourly limit on photos
+    setAnswer(answer);
+    assert.deepEqual(await check(), { tool: "photo-check", good: first, unclear, failed: Date.now() });
+  }
 });
