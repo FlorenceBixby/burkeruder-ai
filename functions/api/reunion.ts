@@ -97,6 +97,39 @@ async function attendeesColumnExists(db: D1Database): Promise<boolean> {
   return attendeesColumnCache;
 }
 
+async function historyTableExists(db: D1Database): Promise<boolean> {
+  try {
+    return !!(await db.prepare("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'reunion_rsvp_history'").first());
+  } catch {
+    return false;
+  }
+}
+
+// Saves a ballot and, in the same transaction, keeps the version it replaces (if there is
+// one and something changed). Without the history table, or if keeping history fails, the
+// ballot is still saved.
+async function saveBallot(
+  db: D1Database,
+  save: D1PreparedStatement,
+  replaces: { column: "id" | "name_key"; value: string },
+  next: { name: string; household: string | null; picks: string; note: string | null; attendees: string }
+): Promise<void> {
+  if (await historyTableExists(db)) {
+    const keep = db.prepare(
+      `INSERT INTO reunion_rsvp_history (ballot_id, name_key, name, household, party_size, picks, note, attendees, filed_at)
+       SELECT id, name_key, name, household, party_size, picks, note, attendees, updated_at FROM reunion_rsvps
+       WHERE ${replaces.column} = ? AND NOT (name IS ? AND household IS ? AND picks IS ? AND note IS ? AND attendees IS ?)`
+    ).bind(replaces.value, next.name, next.household, next.picks, next.note, next.attendees);
+    try {
+      await db.batch([keep, save]);
+      return;
+    } catch {
+      console.error("reunion: the earlier version could not be kept");
+    }
+  }
+  await save.run();
+}
+
 export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
 
@@ -201,14 +234,16 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
     const hasAttendees = await attendeesColumnExists(env.DB);
     const attendeesJson = JSON.stringify(attendees);
     const picksJson = JSON.stringify(picks);
+    const next = { name, household, picks: picksJson, note, attendees: attendeesJson };
 
     if (targetId) {
       const sets = ["name_key = ?", "name = ?", "household = ?", "party_size = ?", "picks = ?", "note = ?"];
       const vals: unknown[] = [nameKey, name, household, partySize, picksJson, note];
       if (hasAttendees) { sets.push("attendees = ?"); vals.push(attendeesJson); }
-      await env.DB.prepare(
+      const save = env.DB.prepare(
         `UPDATE reunion_rsvps SET ${sets.join(", ")}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`
-      ).bind(...vals, targetId).run();
+      ).bind(...vals, targetId);
+      await saveBallot(env.DB, save, { column: "id", value: targetId }, next);
       return Response.json(
         { success: true, amended: true, id: targetId, message: "Ballot amended — the stretches have been recounted." },
         { headers: CORS }
@@ -227,10 +262,11 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
       .concat("updated_at = CURRENT_TIMESTAMP")
       .join(", ");
 
-    await env.DB.prepare(
+    const save = env.DB.prepare(
       `INSERT INTO reunion_rsvps (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})
        ON CONFLICT(name_key) DO UPDATE SET ${updates}`
-    ).bind(...vals).run();
+    ).bind(...vals);
+    await saveBallot(env.DB, save, { column: "name_key", value: nameKey }, next);
 
     return Response.json({ success: true, amended: false, id, message: "Ballot filed. You're on the roster." }, { headers: CORS });
   }
