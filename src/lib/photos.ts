@@ -1,4 +1,4 @@
-import sizes from "./photo-sizes.json";
+import sizes from "./photo-sizes.json" with { type: "json" };
 
 /** The small copy of an album picture, and its size (scripts/images.mjs makes both). */
 export function smallPhoto(src: string): { src: string; width: number; height: number } {
@@ -6,8 +6,21 @@ export function smallPhoto(src: string): { src: string; width: number; height: n
   return { src: src.replace(/([^/]+)\.jpg$/, "small/$1.webp"), width, height };
 }
 
-/** The copy of an album picture the viewer shows. */
-export const largePhoto = (src: string): string => src.replace(/([^/]+)\.jpg$/, "large/$1.webp");
+/**
+ * What the viewer shows: a lighter copy, or the original where the screen can show more.
+ * `sizes` is the width the picture takes in the viewer (90% of the screen, 1100px or 80% of its height).
+ */
+export function viewerPhoto(src: string) {
+  const [, , copyWidth, width, height] = (sizes as Record<string, number[]>)[src];
+  const copy = src.replace(/([^/]+)\.jpg$/, "large/$1.webp");
+  return {
+    src: copy,
+    srcSet: `${copy} ${copyWidth}w, ${src} ${width}w`,
+    sizes: `min(90vw, 1100px, ${((80 * width) / height).toFixed(2)}vh)`,
+    width,
+    height,
+  };
+}
 
 export interface Album {
   id: string;
