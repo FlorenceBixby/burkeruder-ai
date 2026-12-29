@@ -11,7 +11,7 @@ const SECTION_LABELS: Record<Section, string> = {
   subscribers: "Subscribers",
 };
 
-interface CrewItem { id: string; name: string; role: string; bio?: string; email?: string; twitter?: string; photo_key?: string; position?: number; created_at: string; }
+interface CrewItem { id: string; name: string; role: string; bio?: string; email?: string; twitter?: string; photo_key?: string; photo_checked?: boolean; position?: number; created_at: string; }
 interface BottleItem { id: string; message: string; author?: string; created_at: string; }
 interface LogItem { id: string; day: number; title: string; body: string; published: number; created_at: string; }
 interface SubItem { id: string; name: string; email: string; confirmed: number; created_at: string; }
@@ -175,6 +175,7 @@ export default function AdminPage() {
                     <div>
                       <div style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "1.2rem", color: "var(--fg)" }}>{m.name}</div>
                       <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--accent)", marginTop: "2px" }}>{m.role}</div>
+                      {m.photo_key && !m.photo_checked && <div style={{ fontSize: "0.75rem", color: "#C0392B", marginTop: "6px", fontWeight: 700 }}>This photo was not checked. Look at it before you approve.</div>}
                       {m.email && <div style={{ fontSize: "0.65rem", color: "var(--muted)", marginTop: "6px", fontFamily: "Courier New, monospace" }}>{m.email}</div>}
                       {m.twitter && <div style={{ fontSize: "0.6rem", color: "var(--muted)", marginTop: "2px", fontFamily: "Courier New, monospace" }}>{m.twitter}</div>}
                       {m.bio && <div style={{ fontSize: "0.75rem", color: "var(--muted)", marginTop: "8px", fontFamily: "Courier New, monospace", lineHeight: 1.6, maxWidth: "480px" }}>{m.bio}</div>}

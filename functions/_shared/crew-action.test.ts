@@ -4,7 +4,7 @@ import { fakeD1 } from "./fake-d1.ts";
 import { viewAction, performAction, postAction, isSameSiteRequest, approveCrewMember, TOKEN_TTL_SECONDS } from "./crew-action-core.ts";
 
 const SCHEMA = `
-  CREATE TABLE crew (id TEXT PRIMARY KEY, name TEXT, role TEXT, approved INTEGER DEFAULT 0, position INTEGER);
+  CREATE TABLE crew (id TEXT PRIMARY KEY, name TEXT, role TEXT, approved INTEGER DEFAULT 0, position INTEGER, photo_key TEXT);
   CREATE TABLE action_tokens (token TEXT PRIMARY KEY, crew_id TEXT NOT NULL, action TEXT NOT NULL, used INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
 `;
 const NOW = 1_800_000_000;

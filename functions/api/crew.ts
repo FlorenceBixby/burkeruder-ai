@@ -4,6 +4,7 @@ import { MAX_TEXT, readJson, text, tooLong } from "../_shared/input.ts";
 import { PUBLIC_CREW_SELECT, toPublicCrew } from "../_shared/crew-public.ts";
 import { buildApplicantEmail } from "../_shared/crew-email.ts";
 import { IMAGE_MIME, MAX_PHOTO_BYTES, MAX_PHOTO_FORM_BYTES, newPhotoKey, ownPhotoKey, sniffImage } from "../_shared/photo.ts";
+import { CHECKED_NOTE, checkPhoto } from "../_shared/photo-check.ts";
 
 const BLOCKLIST = [
   "fuck","shit","ass","asshole","bitch","cunt","cock","dick","pussy","bastard",
@@ -33,20 +34,6 @@ interface Env {
   CAP_AI_MONTHLY?: string | number;
   AI: Ai;
   MAILER: Fetcher;
-}
-
-async function isImageSafe(ai: Ai, bytes: Uint8Array): Promise<boolean> {
-  try {
-    const result = await (ai as any).run("@cf/llava-hf/llava-1.5-7b-hf", {
-      image: Array.from(bytes),
-      prompt: "Does this image contain nudity, explicit sexual content, or graphic violence? Answer with only the word 'yes' or 'no'.",
-      max_tokens: 5,
-    });
-    const answer = (result?.description ?? result?.response ?? "").toLowerCase();
-    return !answer.startsWith("yes");
-  } catch {
-    return true; // fail open — manual approval is the backstop
-  }
 }
 
 const TEXT_FIELDS = ["name", "role", "site_url", "bio", "twitter", "github", "linkedin", "discord", "instagram", "email"] as const;
@@ -106,6 +93,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     const ip = requestIp(request);
     let fields: CrewText;
     let photo_key: string | null = null;
+    let photoChecked = false;
 
     const ct = request.headers.get("content-type") || "";
 
@@ -149,12 +137,13 @@ export const onRequest: PagesFunction<Env> = async (context) => {
           if (!spend.ok) {
             return Response.json({ error: "Photo checks are unavailable right now. Remove the photo to join without one, or try again later." }, { status: 503, headers: CORS });
           }
-          const safe = await isImageSafe(env.AI, bytes);
-          if (!safe) {
+          const verdict = await checkPhoto(env.AI, bytes, kind);
+          if (verdict === "refused") {
             return Response.json({ error: "The captain reviewed your photo and respectfully declined." }, { status: 400, headers: CORS });
           }
           const key = newPhotoKey(kind);
-          await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: IMAGE_MIME[kind] } });
+          photoChecked = verdict === "passed";
+          await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: IMAGE_MIME[kind] }, customMetadata: photoChecked ? CHECKED_NOTE : {} });
           photo_key = key;
         }
       }
@@ -189,7 +178,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       const approveUrl = `${base}/api/crew-action?t=${approveToken}`;
       const rejectUrl  = `${base}/api/crew-action?t=${rejectToken}`;
       const photoSrc = photo_key ? `${base}/api/photos/${photo_key.replace("crew/", "")}` : null;
-      const mail = buildApplicantEmail({ name, role, bio, email, twitter, photoSrc, approveUrl, rejectUrl });
+      const mail = buildApplicantEmail({ name, role, bio, email, twitter, photoSrc, photoChecked, approveUrl, rejectUrl });
       await env.MAILER.fetch("https://burkeruder-mailer.burkeruder.workers.dev/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

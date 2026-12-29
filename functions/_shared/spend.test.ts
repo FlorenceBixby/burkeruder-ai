@@ -94,5 +94,5 @@ test("Workers AI is capped and reserved before the model runs", async () => {
   assert.equal(evaluateSpend([{ service: "ai", period: dayKey(T), count: 1 }], env, T)[0].level, "full");
   const src = readFileSync(new URL("../api/crew.ts", import.meta.url), "utf8");
   const reserve = src.indexOf('reserveSpend(env.DB, "ai"');
-  assert.ok(reserve > -1 && reserve < src.indexOf("await isImageSafe("));
+  assert.ok(reserve > -1 && reserve < src.indexOf("await checkPhoto("));
 });
