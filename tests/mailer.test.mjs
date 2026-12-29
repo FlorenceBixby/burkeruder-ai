@@ -59,6 +59,14 @@ test("a request is for one address, and each heading stays on one line", async (
   assert.ok(!headings.some((line) => line.startsWith("X-")), sent[0].raw);
 });
 
+test("every mail has its own Message-ID", async (t) => {
+  const { mail, sent } = setup(t);
+  await mail("a@example.test");
+  await mail("b@example.test");
+  const ids = sent.map((m) => m.raw.match(/^Message-ID: <[^<>@\s]+@burkeruder\.ai>\r$/m)?.[0]);
+  assert.ok(ids[0] && ids[1] && ids[0] !== ids[1], sent[0].raw);
+});
+
 test("only the site's own binding reaches the mailer", () => {
   const config = readFileSync(new URL("../workers/mailer/wrangler.toml", import.meta.url), "utf8");
   assert.match(config, /^workers_dev = false$/m);

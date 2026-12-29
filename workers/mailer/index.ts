@@ -46,6 +46,7 @@ function buildRaw(from: string, payload: MailPayload): string {
     `From: ${from}`,
     `To: ${payload.toName} <${payload.to}>`,
     `Subject: ${payload.subject}`,
+    `Message-ID: <${crypto.randomUUID()}@burkeruder.ai>`,
     `MIME-Version: 1.0`,
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
     ``,
