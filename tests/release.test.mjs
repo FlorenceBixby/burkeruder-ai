@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   PAGES, REUNION, SITE, builtProblems, builtStamp, cloudflare, putBack, reunion, reunionChecks, reunionNeeded, site, siteChecks, untilGood,
 } from "../scripts/release.mjs";
@@ -201,5 +204,41 @@ test("workflows give keys only to the steps that talk to Cloudflare", () => {
       assert.ok(!/npm ci(?! --ignore-scripts)/.test(job), file);
       assert.match(job, /environment: production/);
     }
+  }
+});
+
+const workflow = (file) => readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), "utf8");
+const jobsOf = (text) => Object.fromEntries(text.split(/\n {2}(?=[\w-]+:\n {4})/).slice(1).map((j) => [j.split(":")[0], j]));
+
+// A job can be run again on its own, days later, with the answers its earlier jobs gave then.
+test("each release job checks for itself that its commit is still the newest on main", () => {
+  const jobs = jobsOf(workflow("ci.yml"));
+  const dir = mkdtempSync(join(tmpdir(), "newest-"));
+  try {
+    writeFileSync(join(dir, "git"), `#!/bin/sh\n[ "$1 $2 $3" = "ls-remote https://github.com/me/it refs/heads/main" ] && printf '%s\\trefs/heads/main\\n' "$MAIN_IS"\n`);
+    chmodSync(join(dir, "git"), 0o755);
+    for (const name of ["release-site", "release-reunion"]) {
+      const steps = jobs[name].split(/\n {6}(?=- )/).slice(1);
+      const at = steps.findIndex((s) => /\n {8}id: newest\n/.test(s));
+      assert.ok(at >= 0, `${name} has the check`);
+      const script = steps[at].split("run: |\n")[1].replace(/^ {10}/gm, "");
+      for (const [main, expected] of [[COMMIT, "yes=true\n"], [OTHER, ""], ["", ""]]) {
+        const out = join(dir, "output");
+        writeFileSync(out, "");
+        const ran = spawnSync("bash", ["-e", "-c", script], { encoding: "utf8", env: { PATH: `${dir}:${process.env.PATH}`, MAIN_IS: main, GITHUB_SHA: COMMIT, GITHUB_OUTPUT: out, GITHUB_SERVER_URL: "https://github.com", GITHUB_REPOSITORY: "me/it" } });
+        assert.equal(ran.status, 0, ran.stderr);
+        assert.equal(readFileSync(out, "utf8"), expected, `${name}, main at ${main || "nothing"}`);
+      }
+      // Nothing that looks at or changes Cloudflare runs before the check, or without its yes.
+      // The put-back steps depend on "before", which does.
+      for (const [i, step] of steps.entries()) {
+        if (!/release\.mjs|wrangler/.test(step)) continue;
+        assert.ok(i > at, `${name}: after the check: ${step}`);
+        assert.match(step, /if: (steps\.newest\.outputs\.yes == 'true'|steps\.page\.outputs\.needed == 'true'|always\(\) && steps\.before\.outcome == 'success' && )/);
+      }
+      if (name === "release-reunion") assert.match(steps.find((s) => /id: page\n/.test(s)), /if: steps\.newest\.outputs\.yes == 'true'/);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

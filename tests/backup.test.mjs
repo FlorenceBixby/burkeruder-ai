@@ -85,6 +85,8 @@ test("values are written so that every statement is one plain line", () => {
     ["n", "NULL"], ["i9007199254740993", "9007199254740993"], ["r1.0", "1.0"], ["b01AB", "X'01AB'"], ["t", "''"],
     ["t" + hex("It's 🌊"), "'It''s 🌊'"], ["t" + hex("007"), "'007'"],
     ["t" + hex("a\nb"), "CAST(X'610A62' AS TEXT)"], ["t610062", "CAST(X'610062' AS TEXT)"], ["tEDA0BC", "CAST(X'EDA0BC' AS TEXT)"],
+    ["t" + hex("a BEGIN TRANSACTION"), `CAST(X'${hex("a BEGIN TRANSACTION")}' AS TEXT)`], ["t" + hex("COMMIT;"), `CAST(X'${hex("COMMIT;")}' AS TEXT)`],
+    ["t" + hex("commit to it"), "'commit to it'"],
   ]) assert.equal(sqlValue(read), sql);
   assert.throws(() => sqlValue("?"));
 });
@@ -130,6 +132,20 @@ test("a run that is cut off halfway doesn't leave last night's ok standing", asy
 test("an empty or oversized database is refused", async () => {
   await assert.rejects(dumpDatabase(d1(new DatabaseSync(":memory:")), NIGHT), /no tables/);
   await assert.rejects(dumpDatabase(d1(setup().raw), NIGHT, 20), /over 20 bytes/);
+});
+
+test("a name the loading tool would edit fails the run, and says which", async () => {
+  for (const [make, said] of [
+    ['CREATE TABLE "BEGIN TRANSACTION;" (a)', /the table BEGIN TRANSACTION; has/],
+    ['CREATE TABLE fine (a, "COMMIT;" TEXT)', /the table fine has/],
+    ["CREATE VIEW odd AS SELECT 'BEGIN TRANSACTION' AS x", /the view odd has/],
+  ]) {
+    const { raw, env, saved } = setup();
+    raw.exec(make);
+    await assert.rejects(run(env, NIGHT), said);
+    assert.match(JSON.parse(saved("status.json")).problem, /BEGIN TRANSACTION or COMMIT in its name or definition/);
+    assert.equal(saved("database/2027-01-10.sql"), undefined);
+  }
 });
 
 test("photos are copied once, with their type", async () => {

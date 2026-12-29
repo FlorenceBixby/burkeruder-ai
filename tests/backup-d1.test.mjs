@@ -54,6 +54,8 @@ const TEXTS = {
   quotes: `It's "quoted" '' \`x\` [y] ''';--`,
   "SQL and comments": "'); DROP TABLE bottles; -- /* x",
   "the file's own markers": "x\n-- == rows ==\n-- == after the rows ==\n",
+  "words the loading tool edits out": "BEGIN TRANSACTION; one COMMIT; two",
+  "the same words again, so there are several": "BEGIN TRANSACTION; COMMIT; BEGIN TRANSACTION; COMMIT;",
   emoji: "🌊👩‍👩‍👧‍👦🇺🇸é",
   "half an emoji": "x\ud83cy",
   "a number stored as text": "007",
