@@ -1,5 +1,6 @@
-import { CAP_MESSAGE, reserveSpend } from "../_shared/spend";
-import { IMAGE_MIME, MAX_PHOTO_BYTES, isFalMediaUrl, newPhotoKey, readCapped, sniffImage } from "../_shared/photo";
+import { CAP_MESSAGE, reserveSpend } from "../_shared/spend.ts";
+import { checkRateLimit, requestIp } from "../_shared/rate-limit.ts";
+import { IMAGE_MIME, MAX_PHOTO_BYTES, MAX_PHOTO_FORM_BYTES, isFalMediaUrl, newPhotoKey, readCapped, sniffImage } from "../_shared/photo.ts";
 
 interface Env {
   FAL_KEY: string;
@@ -17,37 +18,28 @@ const PROMPT =
 const NEGATIVE_PROMPT =
   "deformed, distorted, disfigured, blurry, bad anatomy, wrong hands, extra limbs, missing limbs, watermark, text";
 
-async function checkRateLimit(db: D1Database, ip: string, endpoint: string, limit: number): Promise<boolean> {
-  const now = Math.floor(Date.now() / 1000);
-  const windowStart = now - 3600;
-  const row = await db.prepare(
-    "SELECT count, window_start FROM rate_limits WHERE ip = ? AND endpoint = ?"
-  ).bind(ip, endpoint).first<{ count: number; window_start: number }>();
-
-  if (!row || row.window_start < windowStart) {
-    await db.prepare(
-      "INSERT OR REPLACE INTO rate_limits (ip, endpoint, count, window_start) VALUES (?, ?, 1, ?)"
-    ).bind(ip, endpoint, now).run();
-    return true;
-  }
-  if (row.count >= limit) return false;
-  await db.prepare(
-    "UPDATE rate_limits SET count = count + 1 WHERE ip = ? AND endpoint = ?"
-  ).bind(ip, endpoint).run();
-  return true;
-}
+const UNIFORM_FAILED = "We couldn't make your uniform photo just now. Please try again later, or use your original photo.";
 
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
-  const ip = ctx.request.headers.get("CF-Connecting-IP") ?? "unknown";
-  const allowed = await checkRateLimit(ctx.env.DB, ip, "uniform", 5);
-  if (!allowed) {
-    return Response.json({ error: "Too many requests. Try again in an hour." }, { status: 429 });
-  }
-
   try {
+    if (Number(ctx.request.headers.get("Content-Length") ?? 0) > MAX_PHOTO_FORM_BYTES) {
+      return Response.json({ error: "Photo must be under 5MB" }, { status: 400 });
+    }
     const formData = await ctx.request.formData();
-    const file = formData.get("photo") as File | null;
-    if (!file) return Response.json({ error: "No photo provided" }, { status: 400 });
+    const file = formData.get("photo") as unknown as File | string | null;
+    if (!file || typeof file === "string" || file.size === 0) {
+      return Response.json({ error: "No photo provided" }, { status: 400 });
+    }
+    if (file.size > MAX_PHOTO_BYTES) return Response.json({ error: "Photo must be under 5MB" }, { status: 400 });
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    // Identify the image by its bytes, not by the client's file name or type.
+    const inputKind = sniffImage(bytes);
+    if (!inputKind) return Response.json({ error: "Please upload a JPG, PNG or WebP photo." }, { status: 400 });
+
+    // After the file checks, so a wrong file doesn't use up one of the visitor's tries.
+    if (!(await checkRateLimit(ctx.env.DB, requestIp(ctx.request), "uniform", 5))) {
+      return Response.json({ error: "Too many requests. Try again in an hour." }, { status: 429 });
+    }
 
     // Hard spend cap (fal.ai): refuse before any paid call is made. Fails closed.
     const spend = await reserveSpend(ctx.env.DB, "fal", ctx.env);
@@ -59,20 +51,23 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
         "Authorization": `Key ${ctx.env.FAL_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ file_name: file.name || "photo.jpg", content_type: file.type || "image/jpeg" }),
+      body: JSON.stringify({ file_name: `photo.${inputKind}`, content_type: IMAGE_MIME[inputKind] }),
     });
     if (!initRes.ok) {
-      const txt = await initRes.text();
-      return Response.json({ error: `Upload initiate failed: ${txt}` }, { status: 500 });
+      console.error("uniform: upload could not start, status", initRes.status);
+      return Response.json({ error: UNIFORM_FAILED }, { status: 502 });
     }
     const { upload_url, file_url } = await initRes.json() as { upload_url: string; file_url: string };
 
-    const bytes = await file.arrayBuffer();
-    await fetch(upload_url, {
+    const putRes = await fetch(upload_url, {
       method: "PUT",
-      headers: { "Content-Type": file.type || "image/jpeg" },
+      headers: { "Content-Type": IMAGE_MIME[inputKind] },
       body: bytes,
     });
+    if (!putRes.ok) {
+      console.error("uniform: upload failed, status", putRes.status);
+      return Response.json({ error: UNIFORM_FAILED }, { status: 502 });
+    }
 
     const falRes = await fetch("https://fal.run/fal-ai/pulid", {
       method: "POST",
@@ -92,13 +87,13 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     });
 
     if (!falRes.ok) {
-      const txt = await falRes.text();
-      return Response.json({ error: `Generation failed: ${txt}` }, { status: 500 });
+      console.error("uniform: generation failed, status", falRes.status);
+      return Response.json({ error: UNIFORM_FAILED }, { status: 502 });
     }
 
     const result = await falRes.json() as { images: { url: string }[] };
     const imageUrl = result.images?.[0]?.url;
-    if (!imageUrl) return Response.json({ error: "No image returned" }, { status: 500 });
+    if (!imageUrl) return Response.json({ error: UNIFORM_FAILED }, { status: 502 });
 
     // Copy the result into OUR bucket and hand back our own path. The crew endpoint only
     // accepts references to objects that exist here, so no external URL is ever stored or rendered.
@@ -118,6 +113,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
 
     return Response.json({ imageUrl: `/api/photos/${key.slice("crew/".length)}` });
   } catch (err) {
-    return Response.json({ error: String(err) }, { status: 500 });
+    console.error("uniform: unexpected failure", err instanceof Error ? err.name : "unknown");
+    return Response.json({ error: UNIFORM_FAILED }, { status: 500 });
   }
 };

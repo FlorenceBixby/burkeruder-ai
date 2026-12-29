@@ -1,4 +1,6 @@
-import { isAdminRequest } from "../_shared/admin-auth";
+import { ADMIN_WAIT_MESSAGE, checkAdmin } from "../_shared/admin-gate.ts";
+import { readJson, text } from "../_shared/input.ts";
+import { checkRateLimit, requestIp, returnTry } from "../_shared/rate-limit.ts";
 interface Env {
   DB: D1Database;
   REUNION_CODE?: string;
@@ -8,7 +10,7 @@ interface Env {
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Reunion-Word",
 };
 
 // The family word lives ONLY in the REUNION_CODE secret. This repo is public, so a
@@ -35,24 +37,47 @@ const NOT_CONFIGURED = {
   code: "not_configured",
 };
 
-async function checkRateLimit(db: D1Database, ip: string, endpoint: string, limit: number): Promise<boolean> {
-  const now = Math.floor(Date.now() / 1000);
-  const windowStart = now - 3600;
-  const row = await db.prepare(
-    "SELECT count, window_start FROM rate_limits WHERE ip = ? AND endpoint = ?"
-  ).bind(ip, endpoint).first<{ count: number; window_start: number }>();
+// The page sends the word in this header, percent-encoded so any letter survives.
+// The older ways (?code= when reading, "code" in the body when filing) still work.
+const WORD_HEADER = "X-Reunion-Word";
 
-  if (!row || row.window_start < windowStart) {
-    await db.prepare(
-      "INSERT OR REPLACE INTO rate_limits (ip, endpoint, count, window_start) VALUES (?, ?, 1, ?)"
-    ).bind(ip, endpoint, now).run();
+function wordFromHeader(request: Request): string | null {
+  const raw = request.headers.get(WORD_HEADER);
+  if (raw === null) return null;
+  try { return decodeURIComponent(raw); } catch { return raw; }
+}
+
+// Hourly numbers per connection. Loose on purpose: at a gathering the whole family can be
+// on one connection. Only wrong words count toward the first; a right word gives its try
+// back, so reading the board has no limit for anyone who knows the word.
+const WRONG_WORDS_PER_HOUR = 100;
+const BALLOTS_PER_HOUR = 200;
+
+// The poll keeps working if the counter doesn't: a counting problem never blocks anyone.
+async function takeTry(db: D1Database, ip: string, endpoint: string, limit: number): Promise<boolean> {
+  try {
+    return await checkRateLimit(db, ip, endpoint, limit);
+  } catch {
+    console.error("reunion: the hourly counter could not be used");
     return true;
   }
-  if (row.count >= limit) return false;
-  await db.prepare(
-    "UPDATE rate_limits SET count = count + 1 WHERE ip = ? AND endpoint = ?"
-  ).bind(ip, endpoint).run();
-  return true;
+}
+
+const WRONG_WORD = { error: "That word isn't on the guest list." };
+const TOO_MANY_WORDS = { error: "Too many tries from this connection. Wait an hour, then try again." };
+
+// Null when the word is right, otherwise the answer to send.
+async function wordProblem(request: Request, env: Env, supplied: string | null): Promise<Response | null> {
+  if (!codeConfigured(env)) return Response.json(NOT_CONFIGURED, { status: 503, headers: CORS });
+  // No word at all isn't a try.
+  if (!(supplied ?? "").trim()) return Response.json(WRONG_WORD, { status: 401, headers: CORS });
+  const ip = requestIp(request);
+  if (!(await takeTry(env.DB, ip, "reunion-word", WRONG_WORDS_PER_HOUR))) {
+    return Response.json(TOO_MANY_WORDS, { status: 429, headers: CORS });
+  }
+  if (!codeOk(env, supplied)) return Response.json(WRONG_WORD, { status: 401, headers: CORS });
+  await returnTry(env.DB, ip, "reunion-word").catch(() => {});
+  return null;
 }
 
 // The attendees column arrived after the first ballots were filed. Probing for it keeps
@@ -78,12 +103,11 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   const url = new URL(request.url);
 
   if (request.method === "GET") {
-    const isAdmin = await isAdminRequest(request, env.ADMIN_TOKEN);
-    if (!isAdmin && !codeConfigured(env)) {
-      return Response.json(NOT_CONFIGURED, { status: 503, headers: CORS });
-    }
-    if (!isAdmin && !codeOk(env, url.searchParams.get("code"))) {
-      return Response.json({ error: "That word isn't on the guest list." }, { status: 401, headers: CORS });
+    const admin = await checkAdmin(request, env);
+    if (admin === "wait") return Response.json({ error: ADMIN_WAIT_MESSAGE }, { status: 429, headers: CORS });
+    if (admin !== "ok") {
+      const problem = await wordProblem(request, env, wordFromHeader(request) ?? url.searchParams.get("code"));
+      if (problem) return problem;
     }
 
     const hasAttendees = await attendeesColumnExists(env.DB);
@@ -107,34 +131,21 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   if (request.method === "POST") {
-    const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-    if (!(await checkRateLimit(env.DB, ip, "reunion", 30))) {
+    const body = await readJson(request);
+    if (!body) return Response.json({ error: "Could not read that ballot." }, { status: 400, headers: CORS });
+
+    const problem = await wordProblem(request, env, wordFromHeader(request) ?? text(body.code));
+    if (problem) return problem;
+    if (!(await takeTry(env.DB, requestIp(request), "reunion", BALLOTS_PER_HOUR))) {
       return Response.json({ error: "Too many ballots from this address. Try again in an hour." }, { status: 429, headers: CORS });
     }
 
-    let body: {
-      code?: string; name?: string; household?: string; ballotId?: string;
-      attendees?: unknown; picks?: Record<string, string>; note?: string;
-    };
-    try {
-      body = await request.json();
-    } catch {
-      return Response.json({ error: "Could not read that ballot." }, { status: 400, headers: CORS });
-    }
-
-    if (!codeConfigured(env)) {
-      return Response.json(NOT_CONFIGURED, { status: 503, headers: CORS });
-    }
-    if (!codeOk(env, body.code ?? null)) {
-      return Response.json({ error: "That word isn't on the guest list." }, { status: 401, headers: CORS });
-    }
-
-    const name = body.name?.trim();
+    const name = text(body.name);
     if (!name) return Response.json({ error: "We need a name on the ballot." }, { status: 400, headers: CORS });
     if (name.length > 60) return Response.json({ error: "That name is too long for the box score." }, { status: 400, headers: CORS });
 
-    const household = body.household?.trim().slice(0, 60) || null;
-    const note = body.note?.trim().slice(0, 280) || null;
+    const household = text(body.household).slice(0, 60) || null;
+    const note = text(body.note).slice(0, 280) || null;
 
     // The ballot now names everyone coming rather than counting them. The filer is always
     // the first attendee, so party_size stays meaningful for anything reading the old column.

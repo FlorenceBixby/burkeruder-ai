@@ -1,4 +1,6 @@
-import { CAP_MESSAGE, reserveSpend } from "../_shared/spend";
+import { readJson, text } from "../_shared/input.ts";
+import { checkRateLimit, requestIp } from "../_shared/rate-limit.ts";
+import { CAP_MESSAGE, reserveSpend } from "../_shared/spend.ts";
 
 interface Env {
   ANTHROPIC_API_KEY: string;
@@ -15,35 +17,16 @@ const CORS = {
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
-async function checkRateLimit(db: D1Database, ip: string, endpoint: string, limit: number): Promise<boolean> {
-  const now = Math.floor(Date.now() / 1000);
-  const windowStart = now - 3600;
-  const row = await db.prepare(
-    "SELECT count, window_start FROM rate_limits WHERE ip = ? AND endpoint = ?"
-  ).bind(ip, endpoint).first<{ count: number; window_start: number }>();
-
-  if (!row || row.window_start < windowStart) {
-    await db.prepare(
-      "INSERT OR REPLACE INTO rate_limits (ip, endpoint, count, window_start) VALUES (?, ?, 1, ?)"
-    ).bind(ip, endpoint, now).run();
-    return true;
-  }
-  if (row.count >= limit) return false;
-  await db.prepare(
-    "UPDATE rate_limits SET count = count + 1 WHERE ip = ? AND endpoint = ?"
-  ).bind(ip, endpoint).run();
-  return true;
-}
+const BIO_FAILED = "We couldn't rewrite your bio just now. Please try again later.";
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
-  const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-  const allowed = await checkRateLimit(env.DB, ip, "transform-bio", 10);
+  const allowed = await checkRateLimit(env.DB, requestIp(request), "transform-bio", 10);
   if (!allowed) {
     return Response.json({ error: "Too many requests. Try again later." }, { status: 429, headers: CORS });
   }
 
-  const { bio } = await request.json() as { bio: string };
-  if (!bio?.trim()) {
+  const bio = text((await readJson(request))?.bio);
+  if (!bio) {
     return Response.json({ error: "No bio provided." }, { status: 400, headers: CORS });
   }
   if (bio.length > 1000) {
@@ -74,12 +57,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   });
 
   if (!res.ok) {
-    const err = await res.text();
-    return Response.json({ error: `API error: ${err}` }, { status: 500, headers: CORS });
+    console.error("transform-bio: upstream answered", res.status);
+    return Response.json({ error: BIO_FAILED }, { status: 502, headers: CORS });
   }
 
   const data = await res.json() as { content: Array<{ text: string }> };
-  const transformed = data.content[0]?.text?.trim() ?? "";
+  const transformed = data.content?.[0]?.text?.trim() ?? "";
+  if (!transformed) return Response.json({ error: BIO_FAILED }, { status: 502, headers: CORS });
   return Response.json({ transformed }, { headers: CORS });
 };
 
