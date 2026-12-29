@@ -1,4 +1,4 @@
-import { viewAction, postAction } from "../_shared/crew-action-core";
+import { viewAction, postAction } from "../_shared/crew-action-core.ts";
 
 interface Env {
   DB: D1Database;

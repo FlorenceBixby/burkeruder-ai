@@ -4,6 +4,8 @@
 
 export const SITE_ORIGIN = "https://burkeruder.ai";
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+// A whole form carrying one photo and its text fields.
+export const MAX_PHOTO_FORM_BYTES = MAX_PHOTO_BYTES + 256 * 1024;
 
 export type ImageKind = "png" | "jpg" | "webp";
 export const IMAGE_MIME: Record<ImageKind, string> = {

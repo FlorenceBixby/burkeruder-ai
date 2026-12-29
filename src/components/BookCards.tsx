@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "@/lib/motion";
 import type { Book } from "@/lib/books";
 
 function Stars({ rating }: { rating: number }) {
@@ -79,7 +79,6 @@ export function ReadBooks({ books }: { books: Book[] }) {
             <div style={{ position: "absolute", inset: "4px", border: "1px solid var(--border)", pointerEvents: "none", opacity: 0.3 }} />
 
             {book.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
               <img src={book.imageUrl} alt={book.title} style={{ width: "100%", display: "block", marginBottom: "10px" }} />
             ) : (
               <div style={{

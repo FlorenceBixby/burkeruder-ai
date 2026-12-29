@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "@/lib/motion";
 import ChapterReveal from "@/components/ChapterReveal";
 
 const ROLES = [
@@ -278,10 +278,14 @@ export default function JoinPage() {
 
                 {/* Crew Photo + Uniform Generator */}
                 <div>
-                  <label style={LABEL}>Crew Photo</label>
+                  <label style={LABEL} htmlFor="photo" id="photo-label">Crew Photo</label>
 
                   {/* Upload zone */}
                   <div
+                    role="button"
+                    tabIndex={0}
+                    aria-describedby="photo-label"
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click(); } }}
                     onClick={() => fileRef.current?.click()}
                     style={{ border: "2px dashed var(--border)", padding: "28px", textAlign: "center", cursor: "pointer", background: "var(--bg)", transition: "border-color 0.2s" }}
                   >
@@ -306,7 +310,7 @@ export default function JoinPage() {
                       </>
                     )}
                   </div>
-                  <input ref={fileRef} name="photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} style={{ display: "none" }} />
+                  <input id="photo" ref={fileRef} name="photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} style={{ display: "none" }} />
                   {preview && uniformStatus !== "generating" && (
                     <button
                       type="button"

@@ -1,5 +1,6 @@
-import { isAdminRequest } from "../_shared/admin-auth";
-import { approveCrewMember } from "../_shared/crew-action-core";
+import { ADMIN_WAIT_MESSAGE, checkAdmin } from "../_shared/admin-gate.ts";
+import { approveCrewMember } from "../_shared/crew-action-core.ts";
+import { MAX_TEXT, readJson, text, tooLong } from "../_shared/input.ts";
 interface Env { DB: D1Database; ADMIN_TOKEN: string; }
 
 // Same-origin only: the admin page is served from this site, so no CORS headers are sent.
@@ -9,9 +10,9 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   const { request, env } = context;
   const url = new URL(request.url);
 
-  if (!(await isAdminRequest(request, env.ADMIN_TOKEN))) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const admin = await checkAdmin(request, env);
+  if (admin === "wait") return Response.json({ error: ADMIN_WAIT_MESSAGE }, { status: 429, headers: CORS });
+  if (admin !== "ok") return new Response("Unauthorized", { status: 401 });
 
   const section = url.searchParams.get("section") ?? "crew";
 
@@ -50,7 +51,8 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   }
 
   if (request.method === "POST") {
-    const body = await request.json() as { id?: string; action?: string; day?: number; title?: string; body?: string; published?: boolean };
+    const body = await readJson(request) as { id?: string; action?: string; day?: number; title?: string; body?: string; published?: boolean } | null;
+    if (!body) return Response.json({ error: "Could not read that request." }, { status: 400, headers: CORS });
 
     if (section === "crew") {
       const { id, action } = body;
@@ -89,6 +91,8 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       }
       // Create new entry
       if (body.day && body.title && body.body) {
+        const long = tooLong([["The title", text(body.title), MAX_TEXT.logTitle], ["The entry", text(body.body), MAX_TEXT.logBody]]);
+        if (long) return Response.json({ error: long }, { status: 400, headers: CORS });
         const id = crypto.randomUUID().slice(0, 16);
         await env.DB.prepare(
           "INSERT INTO log_entries (id, day, title, body, published) VALUES (?, ?, ?, ?, ?)"

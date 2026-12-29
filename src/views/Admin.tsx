@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion } from "@/lib/motion";
 
 type Section = "crew" | "approved-crew" | "bottles" | "log" | "subscribers";
 
@@ -90,8 +90,9 @@ export default function AdminPage() {
           <h1 style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "1.6rem", color: "#F5F0E8", marginBottom: "24px" }}>
             Captain's Console
           </h1>
-          <label style={LABEL}>Access Token</label>
+          <label style={LABEL} htmlFor="admin-token">Access Token</label>
           <input
+            id="admin-token"
             type="password"
             value={token}
             onChange={(e) => setToken(e.target.value)}
@@ -255,17 +256,17 @@ export default function AdminPage() {
               <div style={{ display: "grid", gap: "16px" }}>
                 <div style={{ display: "grid", gridTemplateColumns: "100px 1fr", gap: "12px" }}>
                   <div>
-                    <label style={LABEL}>Day #</label>
-                    <input value={logDay} onChange={(e) => setLogDay(e.target.value)} style={INPUT} placeholder="42" type="number" />
+                    <label style={LABEL} htmlFor="log-day">Day #</label>
+                    <input id="log-day" value={logDay} onChange={(e) => setLogDay(e.target.value)} style={INPUT} placeholder="42" type="number" />
                   </div>
                   <div>
-                    <label style={LABEL}>Title</label>
-                    <input value={logTitle} onChange={(e) => setLogTitle(e.target.value)} style={INPUT} placeholder="Something interesting happened…" />
+                    <label style={LABEL} htmlFor="log-title">Title</label>
+                    <input id="log-title" value={logTitle} onChange={(e) => setLogTitle(e.target.value)} style={INPUT} placeholder="Something interesting happened…" />
                   </div>
                 </div>
                 <div>
-                  <label style={LABEL}>Body</label>
-                  <textarea value={logBody} onChange={(e) => setLogBody(e.target.value)} rows={5} style={{ ...INPUT, resize: "vertical", lineHeight: 1.7 }} placeholder="Field notes…" />
+                  <label style={LABEL} htmlFor="log-body">Body</label>
+                  <textarea id="log-body" value={logBody} onChange={(e) => setLogBody(e.target.value)} rows={5} style={{ ...INPUT, resize: "vertical", lineHeight: 1.7 }} placeholder="Field notes…" />
                 </div>
                 <button onClick={createLogEntry} style={{ padding: "10px 24px", background: "#C0392B", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", cursor: "pointer", alignSelf: "start" }}>
                   → Publish Entry

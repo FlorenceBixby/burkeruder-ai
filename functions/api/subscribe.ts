@@ -1,4 +1,6 @@
-import { escapeHtml, headerSafe } from "../_shared/html";
+import { escapeHtml, headerSafe } from "../_shared/html.ts";
+import { MAX_TEXT, readJson, text, tooLong } from "../_shared/input.ts";
+import { checkRateLimit, requestIp } from "../_shared/rate-limit.ts";
 
 interface Env {
   DB: D1Database;
@@ -15,15 +17,22 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
 
-  const body = await request.json() as { name?: string; email?: string };
-  const name = body.name ? headerSafe(body.name).slice(0, 100) : undefined;
-  const email = body.email?.trim().toLowerCase();
+  const body = await readJson(request);
+  if (!body) return Response.json({ error: "Could not read that form." }, { status: 400, headers: CORS });
+  const name = headerSafe(text(body.name));
+  const email = text(body.email).toLowerCase();
 
   if (!name || !email) {
     return Response.json({ error: "Name and email are required." }, { status: 400, headers: CORS });
   }
+  const long = tooLong([["Your name", name, MAX_TEXT.name], ["Your email address", email, MAX_TEXT.email]]);
+  if (long) return Response.json({ error: long }, { status: 400, headers: CORS });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return Response.json({ error: "That doesn't look like a valid email." }, { status: 400, headers: CORS });
+  }
+
+  if (!(await checkRateLimit(env.DB, requestIp(request), "subscribe", 5))) {
+    return Response.json({ error: "Too many sign-ups from this address. Try again in an hour." }, { status: 429, headers: CORS });
   }
 
   const existing = await env.DB.prepare(

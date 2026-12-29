@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { reducedMotion } from "@/lib/motion";
 
 export default function Typewriter({ texts, speed = 60 }: { texts: string[]; speed?: number }) {
   const [displayed, setDisplayed] = useState("");
@@ -7,6 +8,10 @@ export default function Typewriter({ texts, speed = 60 }: { texts: string[]; spe
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
+    if (reducedMotion) {
+      setDisplayed(texts.join(" · "));
+      return;
+    }
     const current = texts[idx];
     if (!deleting && charIdx < current.length) {
       const t = setTimeout(() => {

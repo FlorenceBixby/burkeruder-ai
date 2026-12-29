@@ -1,8 +1,9 @@
-import { checkRateLimit } from "../_shared/rate-limit";
-import { reserveSpend } from "../_shared/spend";
-import { PUBLIC_CREW_SELECT, toPublicCrew } from "../_shared/crew-public";
-import { buildApplicantEmail } from "../_shared/crew-email";
-import { IMAGE_MIME, MAX_PHOTO_BYTES, newPhotoKey, ownPhotoKey, sniffImage } from "../_shared/photo";
+import { checkRateLimit, requestIp } from "../_shared/rate-limit.ts";
+import { reserveSpend } from "../_shared/spend.ts";
+import { MAX_TEXT, readJson, text, tooLong } from "../_shared/input.ts";
+import { PUBLIC_CREW_SELECT, toPublicCrew } from "../_shared/crew-public.ts";
+import { buildApplicantEmail } from "../_shared/crew-email.ts";
+import { IMAGE_MIME, MAX_PHOTO_BYTES, MAX_PHOTO_FORM_BYTES, newPhotoKey, ownPhotoKey, sniffImage } from "../_shared/photo.ts";
 
 const BLOCKLIST = [
   "fuck","shit","ass","asshole","bitch","cunt","cock","dick","pussy","bastard",
@@ -48,6 +49,13 @@ async function isImageSafe(ai: Ai, bytes: Uint8Array): Promise<boolean> {
   }
 }
 
+const TEXT_FIELDS = ["name", "role", "site_url", "bio", "twitter", "github", "linkedin", "discord", "instagram", "email"] as const;
+type CrewText = Record<(typeof TEXT_FIELDS)[number], string>;
+
+function readFields(get: (field: string) => unknown): CrewText {
+  return Object.fromEntries(TEXT_FIELDS.map((f) => [f, text(get(f))])) as CrewText;
+}
+
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -61,15 +69,31 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     return new Response(null, { headers: CORS });
   }
 
-  const textProblem = (name: string, role: string, bio: string): Response | null => {
+  const textProblem = (f: CrewText): Response | null => {
+    const { name, role, bio } = f;
     if (!name || !role) {
       return Response.json({ error: "Name and role are required" }, { status: 400, headers: CORS });
     }
     if (checkFields(name, bio)) {
       return Response.json({ error: "The captain doesn't allow that kind of language aboard the Belafonte." }, { status: 400, headers: CORS });
     }
-    return null;
+    const long = tooLong([
+      ["Your name", name, MAX_TEXT.name],
+      ["Your crew role", role, MAX_TEXT.role],
+      ["Your site address", f.site_url, MAX_TEXT.site_url],
+      ["Your field notes", bio, MAX_TEXT.bio],
+      ["Your Twitter / X handle", f.twitter, MAX_TEXT.social],
+      ["Your GitHub name", f.github, MAX_TEXT.social],
+      ["Your LinkedIn address", f.linkedin, MAX_TEXT.social],
+      ["Your Discord name", f.discord, MAX_TEXT.social],
+      ["Your Instagram handle", f.instagram, MAX_TEXT.social],
+      ["Your email address", f.email, MAX_TEXT.email],
+    ]);
+    return long ? Response.json({ error: long }, { status: 400, headers: CORS }) : null;
   };
+
+  const tooMany = () =>
+    Response.json({ error: "Too many requests. Try again in an hour." }, { status: 429, headers: CORS });
 
   if (request.method === "GET") {
     const { results } = await env.DB.prepare(
@@ -79,32 +103,27 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   }
 
   if (request.method === "POST") {
-    let name: string, role: string, site_url: string, bio: string;
-    let twitter: string, github: string, linkedin: string, discord: string, instagram: string, email: string;
+    const ip = requestIp(request);
+    let fields: CrewText;
     let photo_key: string | null = null;
 
     const ct = request.headers.get("content-type") || "";
 
     if (ct.includes("multipart/form-data")) {
+      if (Number(request.headers.get("Content-Length") ?? 0) > MAX_PHOTO_FORM_BYTES) {
+        return Response.json({ error: "Photo must be under 5MB" }, { status: 400, headers: CORS });
+      }
       const form = await request.formData();
-      name      = (form.get("name") as string)?.trim();
-      role      = (form.get("role") as string)?.trim();
-      site_url  = (form.get("site_url") as string)?.trim();
-      bio       = (form.get("bio") as string)?.trim();
-      twitter   = (form.get("twitter") as string)?.trim();
-      github    = (form.get("github") as string)?.trim();
-      linkedin  = (form.get("linkedin") as string)?.trim();
-      discord   = (form.get("discord") as string)?.trim();
-      instagram = (form.get("instagram") as string)?.trim();
-      email     = (form.get("email") as string)?.trim();
+      fields = readFields((f) => form.get(f));
 
       // Reject bad text BEFORE touching the photo, so junk requests can't spend a photo check.
-      const earlyInvalid = textProblem(name, role, bio);
+      const earlyInvalid = textProblem(fields);
       if (earlyInvalid) return earlyInvalid;
+      if (!(await checkRateLimit(env.DB, ip, "crew", 10))) return tooMany();
 
       // A generated uniform arrives as a reference to an object already stored in OUR R2
       // (see /api/uniform). We never store or render a client-supplied external URL.
-      const uniformRef = form.get("uniform_url") as string | null;
+      const uniformRef = text(form.get("uniform_url"));
       if (uniformRef) {
         const key = ownPhotoKey(uniformRef);
         if (!key || !(await env.PHOTOS.head(key))) {
@@ -112,8 +131,8 @@ export const onRequest: PagesFunction<Env> = async (context) => {
         }
         photo_key = key;
       } else {
-        const file = form.get("photo") as File | null;
-        if (file && file.size > 0) {
+        const file = form.get("photo") as unknown as File | string | null;
+        if (file && typeof file !== "string" && file.size > 0) {
           if (file.size > MAX_PHOTO_BYTES) {
             return Response.json({ error: "Photo must be under 5MB" }, { status: 400, headers: CORS });
           }
@@ -124,10 +143,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
             return Response.json({ error: "Please upload a JPG, PNG or WebP photo." }, { status: 400, headers: CORS });
           }
           // Per-IP limit so one visitor can't use up everyone's daily photo checks.
-          const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-          if (!(await checkRateLimit(env.DB, ip, "crew-photo", 5))) {
-            return Response.json({ error: "Too many requests. Try again in an hour." }, { status: 429, headers: CORS });
-          }
+          if (!(await checkRateLimit(env.DB, ip, "crew-photo", 5))) return tooMany();
           // Hard spend cap (Workers AI): refuse the photo rather than run an uncapped or unchecked one.
           const spend = await reserveSpend(env.DB, "ai", env);
           if (!spend.ok) {
@@ -143,22 +159,16 @@ export const onRequest: PagesFunction<Env> = async (context) => {
         }
       }
     } else {
-      const body = await request.json() as Record<string, string>;
-      name      = body.name?.trim();
-      role      = body.role?.trim();
-      site_url  = body.site_url?.trim();
-      bio       = body.bio?.trim();
-      twitter   = body.twitter?.trim();
-      github    = body.github?.trim();
-      linkedin  = body.linkedin?.trim();
-      discord   = body.discord?.trim();
-      instagram = body.instagram?.trim();
-      email     = body.email?.trim();
+      const body = await readJson(request);
+      if (!body) return Response.json({ error: "Could not read that application." }, { status: 400, headers: CORS });
+      fields = readFields((f) => body[f]);
+
+      const invalid = textProblem(fields);
+      if (invalid) return invalid;
+      if (!(await checkRateLimit(env.DB, ip, "crew", 10))) return tooMany();
     }
 
-    const invalid = textProblem(name, role, bio);
-    if (invalid) return invalid;
-
+    const { name, role, site_url, bio, twitter, github, linkedin, discord, instagram, email } = fields;
     const id = crypto.randomUUID().slice(0, 16);
     await env.DB.prepare(
       "INSERT INTO crew (id, name, role, site_url, photo_key, bio, twitter, github, linkedin, discord, instagram, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"

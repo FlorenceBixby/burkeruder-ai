@@ -1,3 +1,5 @@
+-- The whole database, as it is live. Column order matches too, so a backup loads straight in.
+-- tests: functions/_shared/schema.test.ts runs the API's queries against this file.
 CREATE TABLE IF NOT EXISTS crew (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -6,7 +8,14 @@ CREATE TABLE IF NOT EXISTS crew (
   photo_key TEXT,
   bio TEXT,
   approved INTEGER DEFAULT 0,
-  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  twitter TEXT,
+  github TEXT,
+  linkedin TEXT,
+  discord TEXT,
+  instagram TEXT,
+  email TEXT,
+  position INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS subscribers (
@@ -59,10 +68,26 @@ CREATE TABLE IF NOT EXISTS reunion_rsvps (
   party_size INTEGER NOT NULL DEFAULT 1,
   picks TEXT NOT NULL,
   note TEXT,
-  attendees TEXT,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-  updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  attendees TEXT
 );
+
+-- The earlier version of a ballot, kept each time it is changed.
+CREATE TABLE IF NOT EXISTS reunion_rsvp_history (
+  history_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ballot_id TEXT NOT NULL,
+  name_key TEXT NOT NULL,
+  name TEXT NOT NULL,
+  household TEXT,
+  party_size INTEGER NOT NULL,
+  picks TEXT NOT NULL,
+  note TEXT,
+  attendees TEXT,
+  filed_at TEXT,
+  replaced_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS reunion_rsvp_history_ballot ON reunion_rsvp_history (ballot_id);
 
 -- Hard spend caps: one row per service per day ("d:YYYY-MM-DD") and per month ("m:YYYY-MM").
 CREATE TABLE IF NOT EXISTS spend_counters (

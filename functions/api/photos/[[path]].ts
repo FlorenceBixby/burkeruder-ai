@@ -1,4 +1,4 @@
-import { isServableKey, servingContentType } from "../../_shared/photo";
+import { isServableKey, servingContentType } from "../../_shared/photo.ts";
 
 interface Env {
   PHOTOS: R2Bucket;

@@ -8,6 +8,6 @@ export function getStaticPaths() {
 }
 const { album } = Astro.props;
 ---
-<Layout>
+<Layout title={album.title} description={album.description}>
   <AlbumGallery client:load album={album} />
 </Layout>
