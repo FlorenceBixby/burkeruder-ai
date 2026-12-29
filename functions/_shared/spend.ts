@@ -120,15 +120,16 @@ export async function spendToday(db: D1Database, env: object = {}, now: Date = n
   const alerts = evaluateSpend(results, env, now);
   return (Object.keys(DEFAULT_CAPS) as Service[]).map((service) => {
     const used = (period: string) => results.find((r) => r.service === service && r.period === period)?.count ?? 0;
-    const near = alerts.filter((a) => a.service === service);
+    const level = (window: SpendAlert["window"]) => alerts.find((a) => a.service === service && a.window === window)?.level ?? null;
     const cap = capsFor(service, env);
     return {
       service,
       day: used(day),
       dayCap: cap.daily,
+      dayLevel: level("day"),
       month: used(month),
       monthCap: cap.monthly,
-      level: near.some((a) => a.level === "full") ? "full" : near.length ? "warn" : null,
+      monthLevel: level("month"),
     };
   });
 }

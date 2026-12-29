@@ -24,8 +24,12 @@ function modelNotes(body: unknown): ModelHealth[] | null {
   return notes.length || !body.length ? notes : null;
 }
 
-interface Spend { service: "fal" | "anthropic" | "ai"; day: number; dayCap: number; month: number; monthCap: number; level: "warn" | "full" | null; }
+type Level = "warn" | "full" | null;
+interface Spend { service: "fal" | "anthropic" | "ai"; day: number; dayCap: number; dayLevel: Level; month: number; monthCap: number; monthLevel: Level; }
 const SPEND_NAMES = { fal: "Uniform pictures", anthropic: "Bios", ai: "Photo checks" };
+// The red that can be read in both themes, for words that warn.
+const WARN = "var(--accent-text, #C0392B)";
+const marked = (level: Level): React.CSSProperties => (level ? { color: WARN, fontWeight: 700 } : {});
 
 // The counts as they can be shown, or null when the reply isn't them.
 function spendCounts(body: unknown): Spend[] | null {
@@ -260,7 +264,10 @@ export default function AdminPage() {
   const logData = data as LogItem[];
   const subData = data as SubItem[];
   const failingNames = (models ?? []).filter(isFailing).map((m) => (m.tool === "bio" ? "bio tool" : "photo check"));
-  const spendNames = (level: Spend["level"]) => (spend ?? []).filter((e) => e.level === level).map((e) => SPEND_NAMES[e.service]).join(", ");
+  const spendNames = (level: Level) => (spend ?? []).flatMap((e) => {
+    const when = [e.dayLevel === level && "today", e.monthLevel === level && "this month"].filter(Boolean).join(", ");
+    return when ? [`${SPEND_NAMES[e.service]} (${when})`] : [];
+  }).join(", ");
   const spendWarning = [["Limit reached", spendNames("full")], ["Close to the limit", spendNames("warn")]]
     .filter(([, names]) => names).map(([what, names]) => `${what}: ${names}.`).join(" ");
   const dim: React.CSSProperties = busy ? { opacity: 0.45, cursor: "progress" } : {};
@@ -298,10 +305,10 @@ export default function AdminPage() {
 
         {/* Always this tall, so that what appears here moves no button. */}
         <div style={{ marginBottom: "16px", fontFamily: "Courier New, monospace", fontSize: "0.7rem", lineHeight: 1.6 }}>
-          <div data-slot="model-warning" style={{ minHeight: "3.2em", color: "#C0392B", fontWeight: 700 }}>
+          <div data-slot="model-warning" aria-live="polite" style={{ minHeight: "3.2em", color: WARN, fontWeight: 700 }}>
             {failingNames.length > 0 ? `Failed model check: ${failingNames.join(", ")}. See under the list.` : ""}
           </div>
-          <div data-slot="spend-warning" style={{ minHeight: "3.2em", color: "#C0392B", fontWeight: 700 }}>
+          <div data-slot="spend-warning" aria-live="polite" style={{ minHeight: "3.2em", color: WARN, fontWeight: 700 }}>
             {spendWarning}
           </div>
           <div role="status" style={{ boxSizing: "border-box", minHeight: "calc(3.2em + 20px)", padding: "8px 12px", border: `2px solid ${msg ? "var(--seafoam)" : "transparent"}`, color: "var(--seafoam)" }}>
@@ -495,9 +502,9 @@ export default function AdminPage() {
         {/* Under the lists: these arrive later, and must not move a button. */}
         <div style={{ marginTop: "24px", fontFamily: "Courier New, monospace", fontSize: "0.65rem", lineHeight: 1.8 }}>
           {!spend && <div style={{ color: "var(--muted)" }}>Spending couldn't be loaded.</div>}
-          {spend?.map(({ service, day, dayCap, month, monthCap, level }) => (
-            <div key={service} style={{ color: level ? "#C0392B" : "var(--muted)", fontWeight: level ? 700 : 400 }}>
-              {SPEND_NAMES[service]}: {day} of {dayCap} today (UTC), {month} of {monthCap} this month
+          {spend?.map(({ service, day, dayCap, dayLevel, month, monthCap, monthLevel }) => (
+            <div key={service} style={{ color: "var(--muted)" }}>
+              {SPEND_NAMES[service]}: <span style={marked(dayLevel)}>{day} of {dayCap} today (UTC)</span>, <span style={marked(monthLevel)}>{month} of {monthCap} this month</span>
             </div>
           ))}
           {!models && <div style={{ color: "var(--muted)" }}>Model notes couldn't be loaded.</div>}
@@ -506,7 +513,7 @@ export default function AdminPage() {
             const failing = isFailing(note);
             const unsure = !failing && unclear !== null && unclear > (good ?? 0);
             return (
-              <div key={tool} style={{ color: failing ? "#C0392B" : "var(--muted)", fontWeight: failing ? 700 : 400 }}>
+              <div key={tool} style={{ color: failing ? WARN : "var(--muted)", fontWeight: failing ? 700 : 400 }}>
                 {MODEL_NAMES[tool]}: {failing && `failed ${new Date(failed!).toLocaleString()} · `}{unsure && `no clear answer ${new Date(unclear).toLocaleString()} · `}last good answer {good ? new Date(good).toLocaleString() : "none recorded yet"}
               </div>
             );

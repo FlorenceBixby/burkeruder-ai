@@ -22,8 +22,8 @@ test("the console is told today's paid calls against the limits, to a signed-in 
 
   assert.equal((await get("wrong")).status, 401);
   assert.deepEqual(await (await get("test-admin-token")).json(), [
-    { service: "fal", day: 32, dayCap: 40, month: 32, monthCap: 400, level: "warn" },
-    { service: "anthropic", day: 239, dayCap: 300, month: 0, monthCap: 3000, level: null },
-    { service: "ai", day: 5, dayCap: 5, month: 20, monthCap: 1000, level: "full" },
+    { service: "fal", day: 32, dayCap: 40, dayLevel: "warn", month: 32, monthCap: 400, monthLevel: null },
+    { service: "anthropic", day: 239, dayCap: 300, dayLevel: null, month: 0, monthCap: 3000, monthLevel: null },
+    { service: "ai", day: 5, dayCap: 5, dayLevel: "full", month: 20, monthCap: 1000, monthLevel: null },
   ]);
 });
