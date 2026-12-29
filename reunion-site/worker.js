@@ -41,6 +41,7 @@ const SECURITY_HEADERS = {
 };
 
 export default {
+  /** @param {Request} request */
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname !== "/" && url.pathname !== "/index.html") {
