@@ -26,10 +26,10 @@ jobs:
         run: npx tsc --noEmit
       - name: Typecheck (functions)
         run: npx tsc -p functions --noEmit
-      - name: Typecheck (backup Worker)
-        run: npx tsc -p workers/backup --noEmit
       - name: Unit tests
         run: npm test
+      - name: Typecheck (backup Worker)
+        run: npx tsc -p workers/backup --noEmit
       - name: Build
         run: npm run build
         env:
