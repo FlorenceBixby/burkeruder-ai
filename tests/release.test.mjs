@@ -2,10 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  PAGES, REUNION, SITE, builtProblems, cloudflare, putBack, reunion, reunionChecks, reunionNeeded, site, siteChecks, untilGood,
+  PAGES, REUNION, SITE, builtProblems, builtStamp, cloudflare, putBack, reunion, reunionChecks, reunionNeeded, site, siteChecks, untilGood,
 } from "../scripts/release.mjs";
 
-const NEW = "a".repeat(40), OLD = "b".repeat(40);
+const COMMIT = "a".repeat(40), OTHER = "b".repeat(40);
+const NEW = `${COMMIT}.200.1`, OLD = `${OTHER}.100.1`;
 const quiet = async (fn) => {
   const log = console.log;
   console.log = () => {};
@@ -43,7 +44,7 @@ test("a release that never shows up fails on time", async () => {
   const io = world((url) => (url.endsWith("/") ? new Response(html(OLD, "Burke Ruder")) : undefined));
   const problems = await check(io);
   assert.equal(problems.length, PAGES.length);
-  assert.match(problems[0], /shows version b+/);
+  assert.match(problems[0], /shows version b+\.100\.1/);
   assert.ok(io.now() <= 400_000);
 });
 
@@ -73,14 +74,42 @@ test("built pages are checked for the stamp and heading before anything is publi
   assert.deepEqual(builtProblems(NEW, (path) => { if (path === "/join/") throw new Error("missing"); return html(NEW, words[path]); }), ["/join/: missing"]);
 });
 
+test("a rebuild of the same commit isn't mistaken for the version it replaces", async () => {
+  for (const before of [`${COMMIT}.199.1`, `${COMMIT}.200.2`, COMMIT]) {
+    const io = world((url) => { const page = PAGES.find(([path]) => SITE + path === url); return page && new Response(html(before, page[1])); });
+    assert.equal((await check(io)).length, PAGES.length, before);
+    const page = world(() => gazette(before));
+    assert.equal((await quiet(() => untilGood(reunionChecks(NEW, page), { io: page }))).length, 1, before);
+  }
+});
+
+test("the stamp to wait for is read from the built pages, and has to be from this commit", () => {
+  const words = Object.fromEntries(PAGES);
+  const built = (stamp, other = stamp) => (path) => html(path === "/join/" ? other : stamp, words[path]);
+  assert.equal(builtStamp(COMMIT, built(NEW)), NEW);
+  assert.throws(() => builtStamp(OTHER, built(NEW)), /are from a+, not b+/);
+  assert.throws(() => builtStamp(COMMIT, built(NEW, OLD)), /\/join\/: shows version b/);
+  for (const bad of ["local", COMMIT, `${COMMIT}..`]) assert.throws(() => builtStamp(COMMIT, built(bad)), /no usable stamp/);
+});
+
 const gazette = (sha) => new Response("The Reunion Gazette", { headers: sha ? { "x-deploy-sha": sha } : {} });
 
 test("the reunion page is released only when the live one is from another commit", async () => {
-  assert.equal(await reunionNeeded(NEW, world(() => gazette(NEW))), false);
-  assert.equal(await reunionNeeded(NEW, world(() => gazette(OLD))), true);
-  assert.equal(await reunionNeeded(NEW, world(() => gazette())), true, "no stamp yet");
-  assert.equal(await reunionNeeded(NEW, world((_u, n) => (n < 2 ? new Response("", { status: 502 }) : gazette(NEW)))), false);
-  await assert.rejects(reunionNeeded(NEW, world(() => new Response("", { status: 502 }))), /answered 502/);
+  assert.equal(await reunionNeeded(COMMIT, world(() => gazette(NEW))), false);
+  assert.equal(await reunionNeeded(COMMIT, world(() => gazette(`${COMMIT}.7.3`))), false, "same commit, earlier run");
+  assert.equal(await reunionNeeded(COMMIT, world(() => gazette(OLD))), true);
+  assert.equal(await reunionNeeded(COMMIT, world(() => gazette())), true, "no stamp yet");
+  assert.equal(await reunionNeeded(COMMIT, world((_u, n) => (n < 2 ? new Response("", { status: 502 }) : gazette(NEW)))), false);
+});
+
+test("a reunion page that is down is released, so a release can repair it", async () => {
+  const said = console.error;
+  console.error = () => {};
+  try {
+    for (const down of [() => new Response("", { status: 502 }), () => new Response("error 1101"), () => { throw new Error("socket closed"); }]) {
+      assert.equal(await reunionNeeded(COMMIT, world(down)), true);
+    }
+  } finally { console.error = said; }
 });
 
 test("the reunion page has to show the new version three times running", async () => {
@@ -97,12 +126,14 @@ test("the reunion page itself reports the stamp it was published with", async ()
 });
 
 // A pretend Cloudflare account with one site and one Worker.
-function account({ live, sticks = true, refuse = false }) {
+function account({ live, sticks = true, refuse = false, later, lose = 0 }) {
   const calls = [];
-  const io = world(async (url, _n, _clock, init) => {
+  const io = world(async (url, _n, clock, init) => {
     const path = url.replace("https://api.cloudflare.com/client/v4/accounts/acct", "");
     calls.push(`${init.method} ${path}`);
     assert.equal(init.headers.Authorization, "Bearer key");
+    if (later && clock >= later.at) { live = later.id; later = undefined; }
+    if (lose-- > 0) return new Response("<html>502</html>", { status: 502 });
     if (refuse) return Response.json({ success: false, errors: [{ code: 10000, message: "Authentication error" }], result: { hidden: "setting" } });
     if (init.method === "POST") {
       if (sticks) live = path.includes("rollback") ? path.split("/").at(-2) : JSON.parse(init.body).versions[0].version_id;
@@ -129,8 +160,23 @@ test("putting back returns the previous version and confirms it", async () => {
 
 test("putting back does nothing when the release never went live", async () => {
   const { io, cf, calls } = account({ live: "old" });
-  assert.match(await putBack(site, "old", cf, io), /nothing to put back/);
+  assert.match(await putBack(site, "old", cf, io), /^Nothing to put back: old stayed live for the 90 seconds/);
   assert.ok(!calls.some((c) => c.startsWith("POST")));
+});
+
+test("a publish that was cut off but goes live a little later is still put back", async () => {
+  for (const target of [site, reunion]) for (const at of [1000, 40_000, 85_000]) {
+    const { io, cf, calls } = account({ live: "old", later: { at, id: "new" } });
+    assert.match(await putBack(target, "old", cf, io), /^Put back: old is live again/);
+    assert.equal(calls.filter((c) => c.startsWith("POST")).length, 1);
+    // A cancelled job gets five minutes for its last steps.
+    assert.ok(io.now() < 240_000);
+  }
+});
+
+test("a lost answer from Cloudflare doesn't stop the put-back", async () => {
+  const { io, cf } = account({ live: "new", lose: 2 });
+  assert.match(await putBack(site, "old", cf, io), /^Put back/);
 });
 
 test("putting back fails loudly when it can't be done, without showing settings", async () => {

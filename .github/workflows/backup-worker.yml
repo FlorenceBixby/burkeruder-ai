@@ -30,7 +30,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npx tsc -p workers/backup --noEmit
-      - run: node --test tests/backup.test.mjs
+      - run: node --test "tests/backup*.test.mjs"
 
   publish:
     name: Publish the backup Worker

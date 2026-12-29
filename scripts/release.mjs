@@ -1,13 +1,16 @@
 // Release steps for .github/workflows/ci.yml. Each command is one CI step:
 //
-//   node scripts/release.mjs built-check        the built pages in out/ carry DEPLOY_SHA and their headings
+//   node scripts/release.mjs built-check        the built pages in out/ carry DEPLOY_STAMP and their headings
 //   node scripts/release.mjs site-live          print the id of the live deployment
-//   node scripts/release.mjs site-check         wait for DEPLOY_SHA to be live, then read the main pages
+//   node scripts/release.mjs site-check         wait for the stamp in out/ to be live, then read the main pages
 //   node scripts/release.mjs site-put-back      return to PREVIOUS_ID if something newer is live
-//   node scripts/release.mjs reunion-needed     print "needed=true" if the live reunion page isn't DEPLOY_SHA
+//   node scripts/release.mjs reunion-needed     print "needed=true" unless the live reunion page is from commit PAGE_SHA
 //   node scripts/release.mjs reunion-live       print the live version id of the reunion Worker
-//   node scripts/release.mjs reunion-check      wait for DEPLOY_SHA to be live on the reunion page
+//   node scripts/release.mjs reunion-check      wait for DEPLOY_STAMP to be live on the reunion page
 //   node scripts/release.mjs reunion-put-back   return the reunion Worker to PREVIOUS_ID
+//
+// A stamp is "commit.run.attempt". The commit alone isn't enough: a rebuild publishes the same
+// commit again, and the version it replaces would look like the new one.
 //
 // Only the "live" and "put-back" commands use the Cloudflare key.
 
@@ -72,24 +75,36 @@ export async function untilGood(checks, { tries = 7, pauseMs = 10_000, limitMs =
 
 const stampOn = (html) => /<meta name="x-deploy-sha" content="([^"]*)"/.exec(html)?.[1];
 
-function checkPage(html, sha, words) {
+const commitOf = (stamp) => stamp?.split(".")[0];
+
+function checkPage(html, expected, words) {
   const stamp = stampOn(html);
-  if (stamp !== sha) throw new NotYet(`shows version ${stamp ?? "without a stamp"}`);
+  if (stamp !== expected) throw new NotYet(`shows version ${stamp ?? "without a stamp"}`);
   const heading = (/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
   if (!heading.includes(words)) throw new Error(`the heading doesn't say "${words}"`);
 }
 
-export function builtProblems(sha, read) {
+export function builtProblems(stamp, read) {
   return PAGES.flatMap(([path, words]) => {
-    try { checkPage(read(path), sha, words); return []; } catch (e) { return [`${path}: ${e.message}`]; }
+    try { checkPage(read(path), stamp, words); return []; } catch (e) { return [`${path}: ${e.message}`]; }
   });
 }
 
-export function siteChecks(sha, io = outside) {
+/** The stamp to wait for, from the very pages that were published. */
+export function builtStamp(commit, read) {
+  const stamp = stampOn(read("/"));
+  if (!/^[0-9a-f]{40}\.\d+\.\d+$/.test(stamp ?? "")) throw new Error(`the built pages have no usable stamp (${stamp ?? "none"})`);
+  if (commitOf(stamp) !== commit) throw new Error(`the built pages are from ${commitOf(stamp)}, not ${commit}`);
+  const problems = builtProblems(stamp, read);
+  if (problems.length) throw new Error(problems.join("\n  "));
+  return stamp;
+}
+
+export function siteChecks(stamp, io = outside) {
   const page = async (path, words) => {
     const res = await io.fetch(SITE + path);
     if (res.status !== 200) throw new Error(`answered ${res.status}`);
-    checkPage(await res.text(), sha, words);
+    checkPage(await res.text(), stamp, words);
   };
   return [
     ...PAGES.map(([path, words]) => [path, () => page(path, words)]),
@@ -115,24 +130,28 @@ async function reunionStamp(io) {
 }
 
 // True when the live reunion page wasn't made from the last commit that changed it. Asking
-// the page itself means a missed or failed release is caught up by the next one.
-export async function reunionNeeded(sha, io = outside) {
+// the page itself means a missed or failed release is caught up by the next one. A page that
+// is down or unreadable needs a release too: that may be what repairs it.
+export async function reunionNeeded(commit, io = outside) {
   for (let i = 0; ; i++) {
     try {
-      return (await reunionStamp(io)) !== sha;
+      return commitOf(await reunionStamp(io)) !== commit;
     } catch (e) {
-      if (i === 2) throw e;
+      if (i === 2) {
+        console.error(`the live reunion page ${e.message}, so it is released again`);
+        return true;
+      }
       await io.wait(5000);
     }
   }
 }
 
-export function reunionChecks(sha, io = outside) {
+export function reunionChecks(expected, io = outside) {
   return [["reunion page", async () => {
     for (let i = 0; i < 3; i++) {
       if (i) await io.wait(1000);
       const stamp = await reunionStamp(io);
-      if (stamp !== sha) throw new NotYet(`shows version ${stamp ?? "without a stamp"}`);
+      if (stamp !== expected) throw new NotYet(`shows version ${stamp ?? "without a stamp"}`);
     }
   }]];
 }
@@ -183,7 +202,19 @@ export const reunion = {
 // Returns what was live before the release, and proves it by asking Cloudflare again.
 export async function putBack(target, previousId, cf, io = outside) {
   if (!previousId) throw new Error("the previous version wasn't recorded");
-  if ((await target.live(cf)) === previousId) return "The release never went live; nothing to put back.";
+  // One lost answer mustn't stop the put-back.
+  const live = async () => {
+    for (let i = 0; ; i++) {
+      try { return await target.live(cf); } catch (e) { if (i === 2) throw e; }
+      await io.wait(2000);
+    }
+  };
+  // A publish that was cut off can still go live a moment later, so watch before believing it didn't.
+  const watch = 18;
+  for (let i = 0; (await live()) === previousId; i++) {
+    if (i === watch) return `Nothing to put back: ${previousId} stayed live for the ${(watch * 5000) / 1000} seconds this watched.`;
+    await io.wait(5000);
+  }
   await target.putBack(cf, previousId);
   for (let i = 0; i < 12; i++) {
     await io.wait(5000);
@@ -206,18 +237,20 @@ async function report(checks) {
   console.log("The release is live and good.");
 }
 
+const readBuilt = (path) => readFileSync(`out${path}index.html`, "utf8");
+
 const commands = {
   "built-check": async () => {
-    const problems = builtProblems(need("DEPLOY_SHA"), (path) => readFileSync(`out${path}index.html`, "utf8"));
+    const problems = builtProblems(need("DEPLOY_STAMP"), readBuilt);
     if (problems.length) throw new Error(problems.join("\n  "));
     console.log("The built pages are stamped and have their headings.");
   },
   "site-live": async () => console.log(await site.live(cloudflare())),
-  "site-check": () => report(siteChecks(need("DEPLOY_SHA"))),
+  "site-check": () => report(siteChecks(builtStamp(need("GITHUB_SHA"), readBuilt))),
   "site-put-back": async () => console.log(await putBack(site, process.env.PREVIOUS_ID, cloudflare())),
-  "reunion-needed": async () => console.log(`needed=${await reunionNeeded(need("DEPLOY_SHA"))}`),
+  "reunion-needed": async () => console.log(`needed=${await reunionNeeded(need("PAGE_SHA"))}`),
   "reunion-live": async () => console.log(await reunion.live(cloudflare())),
-  "reunion-check": () => report(reunionChecks(need("DEPLOY_SHA"))),
+  "reunion-check": () => report(reunionChecks(need("DEPLOY_STAMP"))),
   "reunion-put-back": async () => console.log(await putBack(reunion, process.env.PREVIOUS_ID, cloudflare())),
 };
 

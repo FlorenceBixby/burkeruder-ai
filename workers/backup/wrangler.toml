@@ -24,3 +24,12 @@ bucket_name = "burkeruder-crew-photos"
 [[r2_buckets]]
 binding = "BACKUPS"
 bucket_name = "burkeruder-ai-backups"
+
+# An empty database inside this Worker, where each copy is test-loaded (check.ts).
+[[durable_objects.bindings]]
+name = "CHECK"
+class_name = "LoadCheck"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LoadCheck"]

@@ -18,10 +18,10 @@ npm run build   # writes out/
 
 Merging to `main` releases the site, while the repository variable `RELEASES` is `on`:
 
-1. CI checks the commit and builds the pages with the commit stamped in (`<meta name="x-deploy-sha">`).
+1. CI checks the commit and builds the pages with a stamp: the commit, the run and the attempt (`<meta name="x-deploy-sha">`).
 2. The release job publishes that same build, waits until the live pages show the new stamp, and reads the main pages and `/api/count`.
 3. If that fails, it puts the previous deployment back and the run turns red.
-4. The reunion page follows, when the live one isn't from the last commit that changed it.
+4. The reunion page follows, when the live one isn't from the last commit that changed it, or doesn't answer.
 
 Database changes are never part of a release: run migrations by hand, and make them work with the code on both sides.
 
@@ -32,6 +32,6 @@ curl -s https://burkeruder.ai/ | grep -o 'x-deploy-sha" content="[^"]*'
 curl -sI https://reunion.burkeruder.ai/ | grep -i x-deploy-sha
 ```
 
-**Put a release back by hand:** in the Cloudflare dashboard open Workers & Pages, then `burkeruder-ai`, Deployments, and choose "Rollback" on the deployment you want. For the reunion page, run `npx wrangler rollback --name reunion-gazette`. Then revert the commit on `main`, or the next release brings it back.
+**Put a release back by hand:** the reunion page first, then the site, because the page calls the site's API. For the site, in the Cloudflare dashboard open Workers & Pages, then `burkeruder-ai`, Deployments, and choose "Rollback" on the deployment you want. For the reunion page, run `npx wrangler rollback --name reunion-gazette`. Then revert the commit on `main`, or the next release brings it back.
 
 **Pause releases:** set `RELEASES` to `off`.

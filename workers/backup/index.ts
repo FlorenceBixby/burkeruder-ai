@@ -1,17 +1,24 @@
 // Nightly copy of the site's database and crew photos into a private bucket.
-// It reads both through its bindings, so no key is stored anywhere. docs/RESTORE.md says
-// how to check on it and how to use a copy.
+// It reads both through its bindings, so no key is stored anywhere. A database copy counts
+// only after it has been loaded and compared (check.ts). docs/RESTORE.md says how to check on
+// it and how to use a copy.
 
+import { LoadCheck, difference, type Loaded } from "./check.ts";
 import { DATABASE_PREFIX, databaseKey, dumpDatabase, expiredCopies } from "./dump.ts";
+
+export { LoadCheck };
 
 export interface Env {
   DB: D1Database;
   PHOTOS: R2Bucket;
   BACKUPS: R2Bucket;
+  CHECK: DurableObjectNamespace;
 }
 
 const KEEP_DAYS = 30;
 const KEEP_NEWEST = 7;
+// Where a copy waits until it is proven, so database/ only ever holds copies that load.
+const UNCHECKED = "unchecked.sql";
 const PHOTO_PREFIX = "photos/";
 const STATUS = "status.json";
 // There only while something is wrong. Two lines a person can act on.
@@ -22,7 +29,8 @@ export interface Status {
   lastSuccessAt?: string;
   lastFailureAt?: string;
   problem?: string;
-  database?: { key: string; bytes: number; sha256: string; counts: Record<string, number> };
+  /** The newest copy that was loaded into an empty database and matched, row for row. */
+  database?: { key: string; checkedAt: string; bytes: number; sha256: string; counts: Record<string, number> };
   photos?: { live: number; copied: number };
   /** Copies whose original is gone from the site, and the day that was first seen. */
   photosGone?: Record<string, string>;
@@ -49,15 +57,25 @@ async function readStatus(bucket: R2Bucket): Promise<Status | null> {
 
 async function copyDatabase(env: Env, now: Date): Promise<Status["database"]> {
   const dump = await dumpDatabase(env.DB, now);
+  const put = (key: string) => env.BACKUPS.put(key, dump.sql, { httpMetadata: { contentType: "application/sql" }, sha256: dump.sha256 });
+  await put(UNCHECKED);
+  const answer = await env.CHECK.get(env.CHECK.idFromName("check")).fetch("https://check/", {
+    method: "POST",
+    body: JSON.stringify({ key: UNCHECKED, names: Object.keys(dump.tables) }),
+  });
+  const loaded = await answer.json<Loaded & { error?: string }>();
+  const problem = loaded.error ?? difference(dump, loaded);
+  if (problem) throw new Error(`the copy doesn't load back: ${problem}`);
+
   const key = databaseKey(now);
-  await env.BACKUPS.put(key, dump.sql, { httpMetadata: { contentType: "application/sql" } });
+  await put(key);
   const size = (await env.BACKUPS.head(key))?.size;
   if (size !== dump.bytes) throw new Error(`the stored copy is ${size ?? "missing"}, expected ${dump.bytes} bytes`);
   // Old copies go only after the new one is proven.
   const old = expiredCopies([...(await listAll(env.BACKUPS, DATABASE_PREFIX)).keys()], now, KEEP_DAYS, KEEP_NEWEST);
-  if (old.length) await env.BACKUPS.delete(old);
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(dump.sql)));
-  return { key, bytes: dump.bytes, sha256: Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join(""), counts: dump.counts };
+  await env.BACKUPS.delete([UNCHECKED, ...old]);
+  const counts = Object.fromEntries(Object.entries(dump.tables).map(([name, t]) => [name, t.rows]));
+  return { key, checkedAt: now.toISOString(), bytes: dump.bytes, sha256: dump.sha256, counts };
 }
 
 // A photo never changes once stored, so each is copied once. When one is removed from the
@@ -91,6 +109,8 @@ export async function runBackup(env: Env, now: Date): Promise<Status> {
   const before = await readStatus(env.BACKUPS).catch(() => null);
   const status: Status = { ...before, ok: false };
   const problems: string[] = [];
+  // Said first, so a run that is cut off halfway doesn't leave last night's "ok" standing.
+  await env.BACKUPS.put(STATUS, JSON.stringify({ ...status, problem: "a run is under way, or stopped before the end" }, null, 2), json).catch(() => {});
   // One failing must not stop the other.
   try { status.database = await copyDatabase(env, now); } catch (e) { problems.push(`database: ${message(e)}`); }
   try { Object.assign(status, await copyPhotos(env, now, before?.photosGone ?? {})); } catch (e) { problems.push(`photos: ${message(e)}`); }

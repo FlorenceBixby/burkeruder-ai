@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { dumpDatabase, expiredCopies, sqlValue } from "../workers/backup/dump.ts";
-import { runBackup } from "../workers/backup/index.ts";
+import { LoadCheck, runBackup } from "../workers/backup/index.ts";
+
+// The backup's bookkeeping, against stand-ins. tests/backup-d1.test.mjs runs the real Worker.
 
 const SCHEMA = readFileSync(new URL("../schema.sql", import.meta.url), "utf8");
 const DAY = 86_400_000;
@@ -21,7 +23,7 @@ function bucket(files = {}) {
     store,
     put: async (key, body, opts) => { store.set(key, { body, httpMetadata: opts?.httpMetadata }); },
     head: async (key) => (store.has(key) ? { size: size(store.get(key).body) } : null),
-    get: async (key) => (store.has(key) ? { ...store.get(key), size: size(store.get(key).body), json: async () => JSON.parse(store.get(key).body) } : null),
+    get: async (key) => (store.has(key) ? { ...store.get(key), size: size(store.get(key).body), text: async () => store.get(key).body, json: async () => JSON.parse(store.get(key).body) } : null),
     delete: async (keys) => { for (const k of [keys].flat()) store.delete(k); },
     // Two at a time, so paging is exercised.
     list: async ({ prefix = "", cursor = "0" }) => {
@@ -32,12 +34,24 @@ function bucket(files = {}) {
   };
 }
 
+// The Worker's own check, on an empty SQLite.
+function checker(env) {
+  const raw = new DatabaseSync(":memory:");
+  const storage = {
+    transactionSync: (fn) => { raw.exec("BEGIN"); try { fn(); } finally { raw.exec("ROLLBACK"); } },
+    sql: { exec: (sql) => ({ toArray: () => (/^(SELECT|PRAGMA)/.test(sql) ? raw.prepare(sql).all() : (raw.exec(sql), [])) }) },
+  };
+  const object = new LoadCheck({ storage }, env);
+  return { idFromName: () => "check", get: () => ({ fetch: (url, init) => object.fetch(new Request(url, init)) }) };
+}
+
 function setup(photos = { "crew/a.png": "AAA", "crew/b.png": "BB", "crew/c.png": "C" }) {
   const raw = new DatabaseSync(":memory:");
   raw.exec(SCHEMA);
   raw.prepare("INSERT INTO bottles (id, message, author) VALUES (?, ?, ?)").run("b1", "It's a \"note\"\r\nwith lines 🌊; DROP TABLE bottles;--", null);
   raw.prepare("INSERT INTO log_entries (id, day, title, body) VALUES (?, ?, ?, ?)").run("l1", 3, "", "x'||''||'y");
   const env = { DB: d1(raw), PHOTOS: bucket(photos), BACKUPS: bucket() };
+  env.CHECK = checker(env);
   const saved = (key) => env.BACKUPS.store.get(key)?.body;
   return { raw, env, saved };
 }
@@ -65,10 +79,52 @@ test("a copy loads into an empty database with every row the same", async () => 
   assert.equal(JSON.parse(saved("status.json")).ok, true);
 });
 
-test("values that can't be written exactly are refused", () => {
-  assert.equal(sqlValue([1, 171]), "X'01ab'");
-  assert.equal(sqlValue("a\nb"), "'a'||char(10)||'b'");
-  for (const bad of [NaN, Infinity, {}, () => 1]) assert.throws(() => sqlValue(bad));
+test("values are written so that every statement is one plain line", () => {
+  const hex = (s) => Buffer.from(s).toString("hex").toUpperCase();
+  for (const [read, sql] of [
+    ["n", "NULL"], ["i9007199254740993", "9007199254740993"], ["r1.0", "1.0"], ["b01AB", "X'01AB'"], ["t", "''"],
+    ["t" + hex("It's 🌊"), "'It''s 🌊'"], ["t" + hex("007"), "'007'"],
+    ["t" + hex("a\nb"), "CAST(X'610A62' AS TEXT)"], ["t610062", "CAST(X'610062' AS TEXT)"], ["tEDA0BC", "CAST(X'EDA0BC' AS TEXT)"],
+  ]) assert.equal(sqlValue(read), sql);
+  assert.throws(() => sqlValue("?"));
+});
+
+test("a copy that wasn't proven is never reported as good, and doesn't replace one that was", async () => {
+  const answers = {
+    "can't load": () => Response.json({ error: "near \"x\": syntax error" }, { status: 500 }),
+    "a row short": async (real) => { const a = await (await real()).json(); a.tables.bottles.rows = 0; return Response.json(a); },
+    "a value off": async (real) => { const a = await (await real()).json(); a.tables.bottles.sha256 = "0"; return Response.json(a); },
+    "an index short": async (real) => { const a = await (await real()).json(); a.schema.pop(); return Response.json(a); },
+    "another file": async (real) => { const a = await (await real()).json(); a.sha256 = "0"; return Response.json(a); },
+    "no answer": () => { throw new Error("the check is away"); },
+    "nonsense": () => new Response("<html>"),
+  };
+  for (const [name, answer] of Object.entries(answers)) {
+    const { env, saved } = setup();
+    await run(env, NIGHT);
+    const good = saved("database/2027-01-10.sql"), real = env.CHECK.get();
+    env.CHECK.get = () => ({ fetch: (u, init) => answer(() => real.fetch(u, init)) });
+    await assert.rejects(run(env, new Date(+NIGHT + 3_600_000)), /database: /, name);
+    const status = JSON.parse(saved("status.json"));
+    assert.deepEqual([status.ok, status.lastSuccessAt, status.database.checkedAt], [false, NIGHT.toISOString(), NIGHT.toISOString()], name);
+    assert.equal(saved("database/2027-01-10.sql"), good, name);
+    assert.ok(saved("unchecked.sql"), "kept for a look");
+    assert.ok(saved("urgent.json"));
+  }
+});
+
+test("a run that is cut off halfway doesn't leave last night's ok standing", async () => {
+  const { env, saved } = setup();
+  await run(env, NIGHT);
+  assert.equal(JSON.parse(saved("status.json")).ok, true);
+  let asked;
+  const reached = new Promise((r) => { asked = r; });
+  env.CHECK.get = () => ({ fetch: () => { asked(); return new Promise(() => {}); } });
+  runBackup(env, new Date(+NIGHT + DAY));
+  await reached;
+  const status = JSON.parse(saved("status.json"));
+  assert.deepEqual([status.ok, status.lastSuccessAt], [false, NIGHT.toISOString()]);
+  assert.match(status.problem, /stopped before the end/);
 });
 
 test("an empty or oversized database is refused", async () => {
