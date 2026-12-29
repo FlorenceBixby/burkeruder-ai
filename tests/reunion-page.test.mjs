@@ -18,9 +18,13 @@ test("the reunion page is served fresh, stays out of search, and only talks to o
 
 test("the page's scripts are valid once the template is filled in", async () => {
   const html = await (await get("/")).text();
-  const scripts = [...html.matchAll(/<script(?: type="(\w+)")?>([\s\S]*?)<\/script>/g)];
+  // The page is our own template: every script opens and closes with exactly these tags.
+  const scripts = html.split("<script").slice(1).map((s) => {
+    const start = s.indexOf(">") + 1;
+    return { module: s.slice(0, start).includes('type="module"'), code: s.slice(start, s.indexOf("</script>")) };
+  });
   assert.equal(scripts.length, 2);
-  const plain = scripts.filter((s) => s[1] !== "module");
+  const plain = scripts.filter((s) => !s.module);
   assert.equal(plain.length, 1);
-  for (const [, , code] of plain) assert.doesNotThrow(() => new vm.Script(code));
+  for (const { code } of plain) assert.doesNotThrow(() => new vm.Script(code));
 });
