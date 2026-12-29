@@ -8,7 +8,8 @@ const get = (path) => worker.fetch(new Request(`https://reunion.burkeruder.ai${p
 test("the reunion page is served fresh, stays out of search, and only talks to our API", async () => {
   const res = await get("/");
   assert.equal(res.status, 200);
-  assert.equal(res.headers.get("Cache-Control"), "no-store");
+  // "no-transform" asks Cloudflare not to add its own script, which the page's policy blocks anyway.
+  assert.equal(res.headers.get("Cache-Control"), "no-store, no-transform");
   assert.match(res.headers.get("Content-Security-Policy"), /connect-src https:\/\/burkeruder\.ai;/);
   assert.equal(res.headers.get("X-Frame-Options"), "DENY");
   const html = await res.text();

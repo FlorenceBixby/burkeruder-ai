@@ -1,5 +1,5 @@
 import { motion } from "@/lib/motion";
-import type { Agent } from "@/lib/agents";
+import { repoLink, type Agent } from "@/lib/agents";
 
 export interface AgentStatusEntry {
   status: "ok" | "failing" | "deployed" | "unknown";
@@ -57,12 +57,8 @@ function StatusPill({ agent, entry }: { agent: Agent; entry?: AgentStatusEntry }
   );
 }
 
-function repoUrl(agent: Agent): string | undefined {
-  return agent.source?.kind === "github-actions" ? `https://github.com/${agent.source.repo}` : undefined;
-}
-
 export default function AgentCard({ agent, index, status }: { agent: Agent; index: number; status?: AgentStatusEntry }) {
-  const url = repoUrl(agent);
+  const url = repoLink(agent);
   const Card = url ? motion.a : motion.div;
   const linkProps = url ? { href: url, target: "_blank", rel: "noopener noreferrer" } : {};
 
