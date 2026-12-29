@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion } from "@/lib/motion";
 import CrewLinks from "@/components/CrewLinks";
 import type { LinkFields } from "@/lib/crew-links";
@@ -15,6 +15,15 @@ const SECTION_LABELS: Record<Section, string> = {
 
 interface ModelHealth { tool: "bio" | "photo-check"; good: number | null; unclear: number | null; failed: number | null; }
 const MODEL_NAMES = { bio: "Bio tool model", "photo-check": "Photo check model" };
+
+// The entries that can be shown, or null when the reply holds none of what it should.
+function modelNotes(body: unknown): ModelHealth[] | null {
+  if (!Array.isArray(body)) return null;
+  const time = (v: unknown) => v === null || typeof v === "number";
+  const notes = body.filter((e): e is ModelHealth => (e?.tool === "bio" || e?.tool === "photo-check") && time(e.good) && time(e.unclear) && time(e.failed));
+  return notes.length || !body.length ? notes : null;
+}
+
 interface CrewItem extends LinkFields { id: string; name: string; role: string; bio?: string; email?: string; photo_key?: string; photo_checked?: boolean; position?: number; created_at: string; }
 interface BottleItem { id: string; message: string; author?: string; created_at: string; }
 interface LogItem { id: string; day: number; title: string; body: string; published: number; created_at: string; }
@@ -29,37 +38,41 @@ export default function AdminPage() {
   const [msg, setMsg] = useState("");
   const [models, setModels] = useState<ModelHealth[] | null>([]);
 
+  // Counts the loads: only the newest one may change the page.
+  const latest = useRef(0);
+
   const [logDay, setLogDay] = useState("");
   const [logTitle, setLogTitle] = useState("");
   const [logBody, setLogBody] = useState("");
 
   async function load(sec: Section = section, tok: string = token) {
+    const mine = ++latest.current;
     setLoading(true);
     setMsg("");
     try {
       const r = await fetch(`/api/admin?section=${sec}`, { headers: { Authorization: `Bearer ${tok}` } });
       if (!r.ok) throw new Error("Unauthorized");
       const d = await r.json() as (CrewItem | BottleItem | LogItem | SubItem)[];
+      if (mine !== latest.current) return;
       setData(d);
       setAuthed(true);
       setSection(sec);
-      void loadModels(tok); // The list doesn't wait for these.
+      void loadModels(tok, mine); // The list doesn't wait for these.
     } catch {
-      setMsg("Access denied.");
+      if (mine === latest.current) setMsg("Access denied.");
     } finally {
-      setLoading(false);
+      if (mine === latest.current) setLoading(false);
     }
   }
 
   // On its own: notes that can't be loaded must not look like a refused sign-in.
-  async function loadModels(tok: string) {
+  async function loadModels(tok: string, mine: number) {
+    let notes: ModelHealth[] | null = null;
     try {
       const r = await fetch("/api/admin?section=models", { headers: { Authorization: `Bearer ${tok}` } });
-      const body: unknown = r.ok ? await r.json() : null;
-      setModels(Array.isArray(body) ? body as ModelHealth[] : null);
-    } catch {
-      setModels(null);
-    }
+      if (r.ok) notes = modelNotes(await r.json());
+    } catch { /* not loaded */ }
+    if (mine === latest.current) setModels(notes);
   }
 
   async function action(id: string, act: string) {
@@ -159,20 +172,6 @@ export default function AdminPage() {
               </button>
             ))}
           </div>
-        </div>
-
-        <div style={{ marginBottom: "24px", fontFamily: "Courier New, monospace", fontSize: "0.65rem", lineHeight: 1.8 }}>
-          {!models && <div style={{ color: "var(--muted)" }}>Model notes couldn't be loaded.</div>}
-          {models?.map(({ tool, good, unclear, failed }) => {
-            // Whatever happened last decides; a failure is the only one in red.
-            const failing = failed !== null && failed > Math.max(good ?? 0, unclear ?? 0);
-            const unsure = !failing && unclear !== null && unclear > (good ?? 0);
-            return (
-              <div key={tool} style={{ color: failing ? "#C0392B" : "var(--muted)", fontWeight: failing ? 700 : 400 }}>
-                {MODEL_NAMES[tool]}: {failing && `failed ${new Date(failed).toLocaleString()} · `}{unsure && `no clear answer ${new Date(unclear).toLocaleString()} · `}last good answer {good ? new Date(good).toLocaleString() : "none recorded yet"}
-              </div>
-            );
-          })}
         </div>
 
         {msg && (
@@ -354,6 +353,21 @@ export default function AdminPage() {
             </div>
           </div>
         )}
+
+        {/* Under the lists: these arrive later, and must not move a button. */}
+        <div style={{ marginTop: "24px", fontFamily: "Courier New, monospace", fontSize: "0.65rem", lineHeight: 1.8 }}>
+          {!models && <div style={{ color: "var(--muted)" }}>Model notes couldn't be loaded.</div>}
+          {models?.map(({ tool, good, unclear, failed }) => {
+            // Whatever happened last decides; a failure is the only one in red.
+            const failing = failed !== null && failed > Math.max(good ?? 0, unclear ?? 0);
+            const unsure = !failing && unclear !== null && unclear > (good ?? 0);
+            return (
+              <div key={tool} style={{ color: failing ? "#C0392B" : "var(--muted)", fontWeight: failing ? 700 : 400 }}>
+                {MODEL_NAMES[tool]}: {failing && `failed ${new Date(failed).toLocaleString()} · `}{unsure && `no clear answer ${new Date(unclear).toLocaleString()} · `}last good answer {good ? new Date(good).toLocaleString() : "none recorded yet"}
+              </div>
+            );
+          })}
+        </div>
       </div>
     </main>
   );
