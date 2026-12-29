@@ -8,12 +8,9 @@ interface Env { DB: D1Database; PHOTOS: R2Bucket; ADMIN_TOKEN: string; }
 // Same-origin only: the admin page is served from this site, so no CORS headers are sent.
 const CORS = { "Cache-Control": "no-store" };
 
-// A removal must say it was asked about. A page from before that wipes the refusal's message as it
-// reloads the list, so the refusal also makes its reloads fail for a short while, which such a page
-// does show. A page that asks says so with each load, and is not affected.
+// A removal must say it was asked about, so a page from before the question removes nothing.
 const REMOVALS = ["reject", "remove", "delete"];
 const RELOAD = "Reload this page and try again.";
-const MARK = "admin_reload=1; Max-Age=30; Path=/api/admin; HttpOnly; Secure; SameSite=Strict";
 
 export const onRequest: PagesFunction<Env> = async (context) => {
   const { request, env } = context;
@@ -26,9 +23,6 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   const section = url.searchParams.get("section") ?? "crew";
 
   if (request.method === "GET") {
-    if (request.headers.get("X-Console") !== "asks" && /(^|;\s*)admin_reload=1(;|$)/.test(request.headers.get("Cookie") ?? "")) {
-      return Response.json({ message: RELOAD }, { status: 409, headers: CORS });
-    }
     if (section === "crew") {
       const { results } = await env.DB.prepare(
         "SELECT id, name, role, site_url, photo_key, bio, email, twitter, github, linkedin, discord, instagram, created_at FROM crew WHERE approved = 0 ORDER BY created_at DESC"
@@ -73,7 +67,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     if (!body) return Response.json({ error: "Could not read that request." }, { status: 400, headers: CORS });
 
     if (REMOVALS.includes(body.action ?? "") && body.asked !== true) {
-      return Response.json({ message: RELOAD }, { status: 409, headers: { ...CORS, "Set-Cookie": MARK } });
+      return Response.json({ message: RELOAD }, { status: 409, headers: CORS });
     }
 
     if (section === "crew" || section === "approved-crew") {

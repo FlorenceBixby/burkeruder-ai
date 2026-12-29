@@ -196,15 +196,6 @@ test("a published bottle can be taken down, after the same question", async (t) 
   assert.deepEqual(page.sent, [{ section: "bottles", id: "9", action: "remove", asked: true }]);
 });
 
-test("the page says it asks, each time it loads a list", async (t) => {
-  const page = await console_(t);
-  const real = globalThis.fetch;
-  const said = [];
-  globalThis.fetch = (url, request) => { said.push(request.headers["X-Console"]); return real(url, request); };
-  await page.go("Bottles");
-  assert.deepEqual(said, ["asks", "asks"]);
-});
-
 test("quick clicks keep being ignored until they stop", async (t) => {
   const page = await console_(t);
   await page.click("✓ Approve");

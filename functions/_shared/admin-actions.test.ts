@@ -63,7 +63,7 @@ test("the same log entry sent twice is kept once", async () => {
   assert.equal(all("SELECT id FROM log_entries").length, 2);
 });
 
-test("a removal that wasn't asked about changes nothing, and the next load of that page fails", async () => {
+test("a removal that wasn't asked about changes nothing, says to reload, and leaves the lists alone", async () => {
   const { raw, post, get, all } = setup();
   raw.exec("INSERT INTO log_entries (id, day, title, body) VALUES ('entry', 1, 'Calm', 'Nothing.')");
   const rows = () => [all("SELECT * FROM crew"), all("SELECT * FROM bottles"), all("SELECT * FROM log_entries")];
@@ -72,15 +72,10 @@ test("a removal that wasn't asked about changes nothing, and the next load of th
     const refused = await post(admin, `admin?section=${section}`, { id, action });
     assert.equal(refused.status, 409);
     assert.equal(((await refused.json()) as { message: string }).message, "Reload this page and try again.");
-    const cookie = refused.headers.get("Set-Cookie") ?? "";
-    assert.match(cookie, /^admin_reload=1; Max-Age=30; Path=\/api\/admin; HttpOnly; Secure; SameSite=Strict$/);
-    // A page from before has wiped that message by now; its reloads of the list show an error. Two
-    // quick clicks make two reloads, and only the second one counts, so both have to fail.
-    const Cookie = cookie.split(";")[0];
-    assert.equal((await get(section, { Cookie })).status, 409);
-    assert.equal((await get(section, { Cookie })).status, 409);
-    assert.equal((await get(section, { Cookie, "X-Console": "asks" })).status, 200, "a page that asks is let through");
+    assert.equal(refused.headers.get("Set-Cookie"), null);
+    // Nothing is held against the page afterwards, with or without the cookie this used to set.
     assert.equal((await get(section)).status, 200);
+    assert.equal((await get(section, { Cookie: "admin_reload=1" })).status, 200);
   }
   assert.deepEqual(rows(), before);
 });
