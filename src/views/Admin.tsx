@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { motion } from "@/lib/motion";
 import CrewLinks from "@/components/CrewLinks";
-import type { LinkFields } from "@/lib/crew-links";
+import { visible, type LinkFields } from "@/lib/crew-links";
 
 type Section = "crew" | "approved-crew" | "bottles" | "log" | "subscribers";
 
@@ -24,10 +24,31 @@ function modelNotes(body: unknown): ModelHealth[] | null {
   return notes.length || !body.length ? notes : null;
 }
 
+// Whatever happened last decides; only a failure counts as one.
+const isFailing = ({ good, unclear, failed }: ModelHealth) => failed !== null && failed > Math.max(good ?? 0, unclear ?? 0);
+
+// A list that has just appeared or changed, and a question that has just opened or closed, ignore
+// clicks this long: the second click of a double click must not press whatever is now under the pointer.
+const REST_MS = 500;
+const SAID_MS = 8000;
+
+// Read only in handlers; outside the page so that lint can tell.
+const now = () => Date.now();
+
+interface Removal { title: string; item: string; verb: string; section: Section; id: string; action: string; }
+
 interface CrewItem extends LinkFields { id: string; name: string; role: string; bio?: string; email?: string; photo_key?: string; photo_checked?: boolean; position?: number; created_at: string; }
 interface BottleItem { id: string; message: string; author?: string; created_at: string; }
 interface LogItem { id: string; day: number; title: string; body: string; published: number; created_at: string; }
 interface SubItem { id: string; name: string; email: string; confirmed: number; created_at: string; }
+
+// A modal dialog keeps the keyboard inside it and closes on Escape. Focus starts on Cancel.
+// Outside the page, so that React calls it once, when the dialog appears.
+function openQuestion(dialog: HTMLDialogElement | null) {
+  if (!dialog || dialog.open) return;
+  dialog.showModal();
+  dialog.querySelector("button")?.focus();
+}
 
 export default function AdminPage() {
   const [token, setToken] = useState("");
@@ -40,26 +61,49 @@ export default function AdminPage() {
 
   // Counts the loads: only the newest one may change the page.
   const latest = useRef(0);
+  const wanted = useRef<Section>("crew"); // the tab last asked for
+  const running = useRef(false); // an action is on its way
+  const shownAt = useRef(0);
+  const askedAt = useRef(0);
+  const saidTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [question, setQuestion] = useState<(Removal & { top: boolean; ready: boolean }) | null>(null);
+
+  const held = () => running.current || now() - shownAt.current < REST_MS;
+
+  function say(text: string, stays = false) {
+    clearTimeout(saidTimer.current);
+    setMsg(text);
+    if (text && !stays) saidTimer.current = setTimeout(() => setMsg(""), SAID_MS);
+  }
 
   const [logDay, setLogDay] = useState("");
   const [logTitle, setLogTitle] = useState("");
   const [logBody, setLogBody] = useState("");
 
-  async function load(sec: Section = section, tok: string = token) {
+  // `quiet` keeps the list on screen while it is fetched again, so the page doesn't jump.
+  async function load(sec: Section = section, tok: string = token, quiet = false) {
     const mine = ++latest.current;
-    setLoading(true);
-    setMsg("");
+    wanted.current = sec;
+    if (!quiet) setLoading(true);
+    if (!authed) say("");
     try {
-      const r = await fetch(`/api/admin?section=${sec}`, { headers: { Authorization: `Bearer ${tok}` } });
+      const r = await fetch(`/api/admin?section=${sec}`, { headers: { Authorization: `Bearer ${tok}` }, signal: AbortSignal.timeout(30_000) });
       if (!r.ok) throw new Error("Unauthorized");
       const d = await r.json() as (CrewItem | BottleItem | LogItem | SubItem)[];
       if (mine !== latest.current) return;
       setData(d);
       setAuthed(true);
       setSection(sec);
+      shownAt.current = now();
+      setBusy(true);
+      setTimeout(() => setBusy(held()), REST_MS + 20);
       void loadModels(tok, mine); // The list doesn't wait for these.
     } catch {
-      if (mine === latest.current) setMsg("Access denied.");
+      if (mine === latest.current) {
+        wanted.current = section;
+        say(authed ? "The list couldn't be loaded." : "Access denied.", !authed); // at sign-in it stays
+      }
     } finally {
       if (mine === latest.current) setLoading(false);
     }
@@ -75,32 +119,47 @@ export default function AdminPage() {
     if (mine === latest.current) setModels(notes);
   }
 
-  async function action(id: string, act: string) {
-    setMsg("");
-    const r = await fetch(`/api/admin?section=${section}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ id, action: act }),
-    });
-    const json = await r.json() as { message?: string; position?: number };
-    if (json.position) setMsg(`Approved — position #${json.position}`);
-    else setMsg(json.message || "Done.");
-    load(section);
+  // One action at a time. The tab it came from reloads only if it is still the one wanted.
+  async function send(sec: Section, payload: object, done: string, worked?: () => void) {
+    running.current = true;
+    setBusy(true);
+    say("Working…", true);
+    let said = "No answer. Check the list before you try again.";
+    try {
+      const r = await fetch(`/api/admin?section=${sec}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(30_000),
+      });
+      const json = await r.json().catch(() => ({})) as { message?: string; error?: string; position?: number };
+      said = json.position ? `Approved — position #${json.position}` : json.message || json.error || (r.ok ? done : "That didn't work.");
+      if (r.ok) worked?.();
+    } catch { /* no answer */ }
+    say(said);
+    if (wanted.current === sec) await load(sec, token, true);
+    running.current = false;
+    setBusy(held());
   }
 
-  async function createLogEntry() {
-    if (!logDay || !logTitle || !logBody) return;
-    const r = await fetch("/api/admin?section=log", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ day: Number(logDay), title: logTitle, body: logBody, published: true }),
-    });
-    const json = await r.json() as { success?: boolean };
-    if (json.success) {
+  function action(sec: Section, id: string, act: string) {
+    if (!held()) void send(sec, { id, action: act }, "Done.");
+  }
+
+  // Everything that removes something is asked about first.
+  function ask(e: React.MouseEvent, removal: Removal) {
+    if (held()) return;
+    askedAt.current = now();
+    // The question opens in the other half of the screen from the click.
+    setQuestion({ ...removal, top: e.clientY > globalThis.innerHeight / 2, ready: false });
+    setTimeout(() => setQuestion((q) => q && { ...q, ready: true }), REST_MS);
+  }
+
+  function createLogEntry() {
+    if (!logDay || !logTitle || !logBody || held()) return;
+    void send("log", { day: Number(logDay), title: logTitle, body: logBody, published: true }, "Log entry created.", () => {
       setLogDay(""); setLogTitle(""); setLogBody("");
-      setMsg("Log entry created.");
-      load("log");
-    }
+    });
   }
 
   const LABEL: React.CSSProperties = {
@@ -114,7 +173,7 @@ export default function AdminPage() {
 
   if (!authed) {
     return (
-      <main style={{ paddingTop: "65px", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <main className="captains-console" style={{ paddingTop: "65px", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ maxWidth: "380px", width: "100%", padding: "48px 40px", background: "#0a0f1c", border: "2px solid #2a2a2a", position: "relative" }}>
           <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "3px", background: "#C0392B" }} />
           <h1 style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "1.6rem", color: "#F5F0E8", marginBottom: "24px" }}>
@@ -147,11 +206,13 @@ export default function AdminPage() {
   const bottleData = data as BottleItem[];
   const logData = data as LogItem[];
   const subData = data as SubItem[];
+  const failingNames = (models ?? []).filter(isFailing).map((m) => (m.tool === "bio" ? "bio tool" : "photo check"));
+  const dim: React.CSSProperties = busy ? { opacity: 0.45, cursor: "progress" } : {};
 
   return (
-    <main style={{ paddingTop: "65px", minHeight: "100vh", padding: "80px 24px 80px" }}>
+    <main className="captains-console" style={{ paddingTop: "65px", minHeight: "100vh", padding: "80px 24px 80px" }}>
       <div style={{ maxWidth: "900px", margin: "0 auto", overflowWrap: "anywhere" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "40px", flexWrap: "wrap", gap: "16px" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px", flexWrap: "wrap", gap: "16px" }}>
           <h1 style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "2rem", color: "var(--fg)" }}>
             Captain's Console
           </h1>
@@ -159,7 +220,7 @@ export default function AdminPage() {
             {(Object.keys(SECTION_LABELS) as Section[]).map((s) => (
               <button
                 key={s}
-                onClick={() => load(s)}
+                onClick={() => { if (!running.current) say(""); void load(s); }}
                 style={{
                   padding: "8px 16px", fontFamily: "Courier New, monospace", fontSize: "0.6rem",
                   letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer",
@@ -174,11 +235,15 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {msg && (
-          <div style={{ marginBottom: "24px", padding: "12px 16px", border: "2px solid var(--seafoam)", color: "var(--seafoam)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>
+        {/* Always this tall, so that what appears here moves no button. */}
+        <div style={{ marginBottom: "16px", fontFamily: "Courier New, monospace", fontSize: "0.7rem", lineHeight: 1.6 }}>
+          <div data-slot="model-warning" style={{ minHeight: "3.2em", color: "#C0392B", fontWeight: 700 }}>
+            {failingNames.length > 0 ? `Failed model check: ${failingNames.join(", ")}. See under the list.` : ""}
+          </div>
+          <div role="status" style={{ boxSizing: "border-box", minHeight: "calc(3.2em + 20px)", padding: "8px 12px", border: `2px solid ${msg ? "var(--seafoam)" : "transparent"}`, color: "var(--seafoam)" }}>
             {msg}
           </div>
-        )}
+        </div>
 
         {loading && (
           <div style={{ textAlign: "center", padding: "60px", fontFamily: "Courier New, monospace", fontSize: "0.7rem", color: "var(--muted)", letterSpacing: "0.2em", textTransform: "uppercase" }}>
@@ -213,8 +278,8 @@ export default function AdminPage() {
                     </div>
                   </div>
                   <div style={{ display: "flex", gap: "10px", flexShrink: 0 }}>
-                    <button onClick={() => action(m.id, "approve")} style={{ padding: "8px 18px", background: "#2d6a4f", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer" }}>✓ Approve</button>
-                    <button onClick={() => action(m.id, "reject")} style={{ padding: "8px 18px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer" }}>✕ Reject</button>
+                    <button onClick={() => action(section, m.id, "approve")} aria-disabled={busy} style={{ padding: "8px 18px", background: "#2d6a4f", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", ...dim }}>✓ Approve</button>
+                    <button onClick={(e) => ask(e, { title: "Reject this application?", item: visible(m.name), verb: "Reject", section, id: m.id, action: "reject" })} aria-disabled={busy} style={{ padding: "8px 18px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", ...dim }}>✕ Reject</button>
                   </div>
                 </div>
               </motion.div>
@@ -248,7 +313,7 @@ export default function AdminPage() {
                       {m.twitter && <div style={{ fontSize: "0.6rem", color: "var(--muted)", marginTop: "2px", fontFamily: "Courier New, monospace" }}>{m.twitter}</div>}
                     </div>
                   </div>
-                  <button onClick={() => action(m.id, "remove")} style={{ padding: "8px 18px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", flexShrink: 0 }}>✕ Remove</button>
+                  <button onClick={(e) => ask(e, { title: "Remove this crew member?", item: visible(m.name), verb: "Remove", section, id: m.id, action: "remove" })} aria-disabled={busy} style={{ padding: "8px 18px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", flexShrink: 0, ...dim }}>✕ Remove</button>
                 </div>
               </motion.div>
             ))}
@@ -269,8 +334,8 @@ export default function AdminPage() {
                     <div style={{ fontSize: "0.55rem", color: "var(--muted)", marginTop: "6px", fontFamily: "Courier New, monospace" }}>{new Date(b.created_at).toLocaleString()}</div>
                   </div>
                   <div style={{ display: "flex", gap: "10px" }}>
-                    <button onClick={() => action(b.id, "approve")} style={{ padding: "8px 18px", background: "#2d6a4f", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer" }}>✓ Surface</button>
-                    <button onClick={() => action(b.id, "reject")} style={{ padding: "8px 18px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer" }}>✕ Deep Six</button>
+                    <button onClick={() => action(section, b.id, "approve")} aria-disabled={busy} style={{ padding: "8px 18px", background: "#2d6a4f", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", ...dim }}>✓ Surface</button>
+                    <button onClick={(e) => ask(e, { title: "Throw this bottle away?", item: visible(b.message.length > 80 ? `${b.message.slice(0, 80)}…` : b.message) + (b.author ? ` — ${visible(b.author)}` : ""), verb: "Deep Six", section, id: b.id, action: "reject" })} aria-disabled={busy} style={{ padding: "8px 18px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", ...dim }}>✕ Deep Six</button>
                   </div>
                 </div>
               </motion.div>
@@ -299,7 +364,7 @@ export default function AdminPage() {
                   <label style={LABEL} htmlFor="log-body">Body</label>
                   <textarea id="log-body" value={logBody} onChange={(e) => setLogBody(e.target.value)} rows={5} style={{ ...INPUT, resize: "vertical", lineHeight: 1.7 }} placeholder="Field notes…" />
                 </div>
-                <button onClick={createLogEntry} style={{ padding: "10px 24px", background: "#C0392B", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", cursor: "pointer", alignSelf: "start" }}>
+                <button onClick={createLogEntry} aria-disabled={busy} style={{ padding: "10px 24px", background: "#C0392B", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", cursor: "pointer", alignSelf: "start", ...dim }}>
                   → Publish Entry
                 </button>
               </div>
@@ -316,10 +381,10 @@ export default function AdminPage() {
                       <div style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "1rem", color: "var(--fg)" }}>{e.title}</div>
                     </div>
                     <div style={{ display: "flex", gap: "8px" }}>
-                      <button onClick={() => action(e.id, e.published ? "unpublish" : "publish")} style={{ padding: "6px 14px", background: e.published ? "#2d4a6a" : "#2d6a4f", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.55rem", letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer" }}>
+                      <button onClick={() => action(section, e.id, e.published ? "unpublish" : "publish")} aria-disabled={busy} style={{ padding: "6px 14px", background: e.published ? "#2d4a6a" : "#2d6a4f", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.55rem", letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", ...dim }}>
                         {e.published ? "Unpublish" : "Publish"}
                       </button>
-                      <button onClick={() => action(e.id, "delete")} style={{ padding: "6px 14px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.55rem", letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer" }}>
+                      <button onClick={(click) => ask(click, { title: "Delete this log entry?", item: `Day ${e.day} · ${visible(e.title)}`, verb: "Delete", section, id: e.id, action: "delete" })} aria-disabled={busy} style={{ padding: "6px 14px", background: "#6a2d2d", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.55rem", letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", ...dim }}>
                         Delete
                       </button>
                     </div>
@@ -357,18 +422,49 @@ export default function AdminPage() {
         {/* Under the lists: these arrive later, and must not move a button. */}
         <div style={{ marginTop: "24px", fontFamily: "Courier New, monospace", fontSize: "0.65rem", lineHeight: 1.8 }}>
           {!models && <div style={{ color: "var(--muted)" }}>Model notes couldn't be loaded.</div>}
-          {models?.map(({ tool, good, unclear, failed }) => {
-            // Whatever happened last decides; a failure is the only one in red.
-            const failing = failed !== null && failed > Math.max(good ?? 0, unclear ?? 0);
+          {models?.map((note) => {
+            const { tool, good, unclear, failed } = note;
+            const failing = isFailing(note);
             const unsure = !failing && unclear !== null && unclear > (good ?? 0);
             return (
               <div key={tool} style={{ color: failing ? "#C0392B" : "var(--muted)", fontWeight: failing ? 700 : 400 }}>
-                {MODEL_NAMES[tool]}: {failing && `failed ${new Date(failed).toLocaleString()} · `}{unsure && `no clear answer ${new Date(unclear).toLocaleString()} · `}last good answer {good ? new Date(good).toLocaleString() : "none recorded yet"}
+                {MODEL_NAMES[tool]}: {failing && `failed ${new Date(failed!).toLocaleString()} · `}{unsure && `no clear answer ${new Date(unclear).toLocaleString()} · `}last good answer {good ? new Date(good).toLocaleString() : "none recorded yet"}
               </div>
             );
           })}
         </div>
       </div>
+
+      {question && (
+        <dialog
+          ref={openQuestion}
+          onClose={() => { shownAt.current = now(); setQuestion(null); }}
+          onMouseDown={(e) => e.preventDefault()}
+          aria-labelledby="ask-title"
+          aria-describedby="ask-item"
+          style={{ margin: question.top ? "16px auto auto" : "auto auto 16px", width: "calc(100% - 32px)", maxWidth: "420px", padding: "24px", background: "var(--bg)", color: "var(--fg)", border: "2px solid var(--border)", overflowWrap: "anywhere" }}
+        >
+          <h2 id="ask-title" style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "1.3rem" }}>{question.title}</h2>
+          <p id="ask-item" style={{ marginTop: "10px", fontFamily: "Courier New, monospace", fontSize: "0.8rem", lineHeight: 1.6 }}>
+            <strong>{question.item}</strong><br />This can't be undone.
+          </p>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", marginTop: "20px" }}>
+            <button onClick={(e) => e.currentTarget.closest("dialog")?.close()} style={{ padding: "10px 20px", background: "var(--card-bg)", border: "2px solid var(--border)", color: "var(--fg)", fontFamily: "Courier New, monospace", fontSize: "0.7rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer" }}>Cancel</button>
+            <button
+              aria-disabled={!question.ready}
+              onClick={(e) => {
+                if (now() - askedAt.current < REST_MS || held()) return;
+                const dialog = e.currentTarget.closest("dialog");
+                action(question.section, question.id, question.action);
+                dialog?.close();
+              }}
+              style={{ padding: "10px 20px", background: "#6a2d2d", border: "2px solid #6a2d2d", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.7rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer", opacity: question.ready ? 1 : 0.45 }}
+            >
+              {question.verb}
+            </button>
+          </div>
+        </dialog>
+      )}
     </main>
   );
 }

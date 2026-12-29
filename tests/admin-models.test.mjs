@@ -1,68 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 
-// Runs the real admin page without a browser: useState is kept here, the page is called as a
-// function, and what it returns is read as a tree.
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === "react" && context.parentURL?.endsWith("/views/Admin.tsx")) {
-      return { url: "data:text/javascript,export const useState = (v) => globalThis.pageState(v); export const useRef = (v) => globalThis.pageRef(v);", shortCircuit: true };
-    }
-    if (specifier.startsWith("@/")) {
-      const path = new URL(`../src/${specifier.slice(2)}`, import.meta.url).href;
-      try { return next(`${path}.ts`, context); } catch { return next(`${path}.tsx`, context); }
-    }
-    return next(specifier, context);
-  },
-});
-const { default: AdminPage } = await import("../src/views/Admin.tsx");
-
-const nodes = (node) => (Array.isArray(node) ? node.flatMap(nodes) : node?.props ? [node, ...nodes(node.props.children)] : []);
-const words = (node) => (Array.isArray(node) ? node.map(words).join("") : node?.props ? words(node.props.children) : typeof node === "string" || typeof node === "number" ? String(node) : "");
-
-const CREW = [{ id: "1", name: "Ned", role: "Intern", created_at: "2026-12-01" }];
-const SETTLE = () => new Promise((done) => setTimeout(done, 100));
-
-/** Opens the page with `answer(section)` as the server. `click` presses a button and waits for
- *  everything that does answer; it isn't awaited itself, so a request that hangs can't hang the test. */
-function open(t, answer) {
-  const state = [];
-  let at = 0;
-  const keep = (first) => {
-    const i = at++;
-    if (!(i in state)) state[i] = first;
-    return i;
-  };
-  globalThis.pageState = (first) => {
-    const i = keep(first);
-    return [state[i], (v) => { state[i] = typeof v === "function" ? v(state[i]) : v; }];
-  };
-  globalThis.pageRef = (first) => state[keep({ current: first })];
-  const render = () => { at = 0; return AdminPage(); };
-  const real = globalThis.fetch;
-  t.after(() => { globalThis.fetch = real; });
-  globalThis.fetch = async (url) => answer(new URL(url, "https://burkeruder.ai").searchParams.get("section"));
-  const click = async (label) => {
-    nodes(render()).find((n) => n.type === "button" && words(n).includes(label)).props.onClick();
-    await SETTLE();
-  };
-  return { render, click };
-}
-
-/** An answer that arrives when the test says so. */
-function held() {
-  let send;
-  const reply = new Promise((done) => { send = done; });
-  return { reply, send };
-}
-
-/** Signs in, with `notes` answering the request for the model notes and `list` the one for the crew. */
-async function signIn(t, notes, list = () => Response.json(CREW)) {
-  const page = open(t, (section) => (section === "models" ? notes() : list()));
-  await page.click("Enter");
-  return page.render();
-}
+import { CREW, SETTLE, held, open, signIn, nodes, words } from "./admin-page.mjs";
 
 test("a signed-in owner keeps the list when only the model notes can't be loaded", async (t) => {
   for (const notes of [

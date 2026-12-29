@@ -55,17 +55,22 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   }
 
   if (request.method === "POST") {
+    // Each change names the state the list showed, so a repeat or an out-of-date page changes nothing.
+    const changes = async (sql: string, id: unknown) => ((await env.DB.prepare(sql).bind(id).run()).meta?.changes ?? 0) > 0;
+    const nothing = () => Response.json({ message: "Nothing changed: it was already dealt with." }, { status: 409, headers: CORS });
+
     const body = await readJson(request) as { id?: string; action?: string; day?: number; title?: string; body?: string; published?: boolean } | null;
     if (!body) return Response.json({ error: "Could not read that request." }, { status: 400, headers: CORS });
 
-    if (section === "crew") {
+    if (section === "crew" || section === "approved-crew") {
       const { id, action } = body;
       if (action === "approve") {
         const position = await approveCrewMember(env.DB, id as string);
+        if (position === null) return nothing();
         return Response.json({ success: true, message: "Crew member approved.", position }, { headers: CORS });
       }
       if (action === "reject" || action === "remove") {
-        await env.DB.prepare("DELETE FROM crew WHERE id = ?").bind(body.id).run();
+        if (!(await changes(`DELETE FROM crew WHERE id = ? AND approved = ${action === "remove" ? 1 : 0}`, id))) return nothing();
         return Response.json({ success: true, message: action === "remove" ? "Crew member removed." : "Crew member rejected." }, { headers: CORS });
       }
     }
@@ -73,24 +78,24 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     if (section === "bottles") {
       const { id, action } = body;
       if (action === "approve") {
-        await env.DB.prepare("UPDATE bottles SET approved = 1 WHERE id = ?").bind(id).run();
+        if (!(await changes("UPDATE bottles SET approved = 1 WHERE id = ? AND approved = 0", id))) return nothing();
       } else if (action === "reject") {
-        await env.DB.prepare("DELETE FROM bottles WHERE id = ?").bind(id).run();
+        if (!(await changes("DELETE FROM bottles WHERE id = ? AND approved = 0", id))) return nothing();
       }
       return Response.json({ success: true }, { headers: CORS });
     }
 
     if (section === "log") {
       if (body.action === "publish") {
-        await env.DB.prepare("UPDATE log_entries SET published = 1 WHERE id = ?").bind(body.id).run();
+        if (!(await changes("UPDATE log_entries SET published = 1 WHERE id = ? AND published = 0", body.id))) return nothing();
         return Response.json({ success: true }, { headers: CORS });
       }
       if (body.action === "unpublish") {
-        await env.DB.prepare("UPDATE log_entries SET published = 0 WHERE id = ?").bind(body.id).run();
+        if (!(await changes("UPDATE log_entries SET published = 0 WHERE id = ? AND published = 1", body.id))) return nothing();
         return Response.json({ success: true }, { headers: CORS });
       }
       if (body.action === "delete") {
-        await env.DB.prepare("DELETE FROM log_entries WHERE id = ?").bind(body.id).run();
+        if (!(await changes("DELETE FROM log_entries WHERE id = ?", body.id))) return nothing();
         return Response.json({ success: true }, { headers: CORS });
       }
       // Create new entry
@@ -98,9 +103,11 @@ export const onRequest: PagesFunction<Env> = async (context) => {
         const long = tooLong([["The title", text(body.title), MAX_TEXT.logTitle], ["The entry", text(body.body), MAX_TEXT.logBody]]);
         if (long) return Response.json({ error: long }, { status: 400, headers: CORS });
         const id = crypto.randomUUID().slice(0, 16);
-        await env.DB.prepare(
-          "INSERT INTO log_entries (id, day, title, body, published) VALUES (?, ?, ?, ?, ?)"
-        ).bind(id, body.day, body.title, body.body, body.published ? 1 : 0).run();
+        // One statement, so the same entry sent twice is kept once.
+        const added = await env.DB.prepare(
+          "INSERT INTO log_entries (id, day, title, body, published) SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM log_entries WHERE day = ? AND title = ? AND body = ?)"
+        ).bind(id, body.day, body.title, body.body, body.published ? 1 : 0, body.day, body.title, body.body).run();
+        if (!added.meta?.changes) return Response.json({ success: true, message: "That entry is already there." }, { headers: CORS });
         return Response.json({ success: true, id }, { headers: CORS });
       }
     }

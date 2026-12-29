@@ -34,6 +34,16 @@
   padding: 0;
 }
 
+/* The console's buttons stay put when a scrollbar comes or goes. The gutter alone isn't honoured
+   everywhere with our own scrollbar, so the track stays too; the page, not the body, then clips x. */
+html:has(.captains-console) {
+  scrollbar-gutter: stable;
+  overflow: hidden scroll;
+}
+body:has(.captains-console) {
+  overflow-x: visible;
+}
+
 html {
   scroll-behavior: smooth;
 }
