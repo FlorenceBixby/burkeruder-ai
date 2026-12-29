@@ -54,7 +54,7 @@ test("the captain sees what was typed and where it really goes, as text only", (
   assert.ok(!html.includes("\u202E"));
   // A look-alike letter gives itself away in the real address.
   assert.ok(html.includes("https://xn--pple-43d.com/%E2%80%AEgpj"), html);
-  assert.ok(html.includes("https://x.com/ned"));
+  assert.match(html, /<div>X \/ Twitter: @ned<\/div><div>(?:&nbsp;|\u00a0){2}goes to https:\/\/x\.com\/ned<\/div>/);
   assert.match(html, /https:\/\/evil\.example\/in\/x.*?won(&#x27;|')t be a link/s);
   assert.equal(draw({}), "");
 });

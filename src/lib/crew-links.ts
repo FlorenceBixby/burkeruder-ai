@@ -43,7 +43,7 @@ function profile(value: string, { hosts, base, path }: (typeof PROFILES)[number]
   if (address) {
     const host = address[1].toLowerCase();
     if (!hosts.some((h) => host === h || host.endsWith(`.${h}`))) return null;
-    handle = address[2].replace(path ?? /^$/, "").replace(/\/$/, "").replace(/^@/, "");
+    handle = (path ? address[2].replace(path, "") : address[2]).replace(/\/$/, "").replace(/^@/, "");
   }
   try { handle = decodeURIComponent(handle); } catch { return null; }
   return /^[\p{L}\p{N}\p{M}_.-]{1,100}$/u.test(handle) && !/^\.+$/.test(handle) ? base + encodeURIComponent(handle) : null;
