@@ -58,7 +58,7 @@ export default function PhotosPage() {
               { num: "Canon", label: "Instrument of Choice" },
             ].map((s) => (
               <div key={s.label} style={{ flex: 1, background: "var(--card-bg)", padding: "20px 12px", textAlign: "center" }}>
-                <div style={{ fontFamily: "Georgia, serif", fontSize: "1.6rem", fontStyle: "italic", color: "var(--accent-text)" }}>
+                <div style={{ fontFamily: "Georgia, serif", fontSize: "1.6rem", fontStyle: "italic", color: "var(--accent-text-large)" }}>
                   {s.num}
                 </div>
                 <div style={{ fontSize: "0.6875rem", letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--muted)", marginTop: "4px" }}>

@@ -115,7 +115,7 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
               border: "2px solid rgba(127,181,176,0.2)",
               display: "flex", alignItems: "center", justifyContent: "center",
               fontFamily: "Georgia, serif", fontStyle: "italic",
-              fontSize: "1.6rem", color: "rgba(127,181,176,0.5)",
+              fontSize: "1.6rem", color: "rgba(168,212,208,0.85)",
             }}>
               {member.name.charAt(0)}
             </div>
@@ -197,7 +197,7 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
                   }}
                   onMouseEnter={(e) => {
                     (e.currentTarget as HTMLElement).style.borderColor = "var(--seafoam)";
-                    (e.currentTarget as HTMLElement).style.color = "var(--seafoam)";
+                    (e.currentTarget as HTMLElement).style.color = "var(--seafoam-text)";
                   }}
                   onMouseLeave={(e) => {
                     (e.currentTarget as HTMLElement).style.borderColor = "var(--border)";

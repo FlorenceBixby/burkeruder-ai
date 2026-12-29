@@ -1,8 +1,15 @@
 import sizes from "./photo-sizes.json" with { type: "json" };
 
+// scripts/images.mjs records each picture's sizes here: the small copy's, the viewer copy's and the original's.
+function sizesOf(src: string): number[] {
+  const known = (sizes as Record<string, number[]>)[src];
+  if (known?.length !== 5) throw new Error(`${src} has no viewer copy, run node scripts/images.mjs`);
+  return known;
+}
+
 /** The small copy of an album picture, and its size (scripts/images.mjs makes both). */
 export function smallPhoto(src: string): { src: string; width: number; height: number } {
-  const [width, height] = (sizes as Record<string, number[]>)[src];
+  const [width, height] = sizesOf(src);
   return { src: src.replace(/([^/]+)\.jpg$/, "small/$1.webp"), width, height };
 }
 
@@ -11,7 +18,7 @@ export function smallPhoto(src: string): { src: string; width: number; height: n
  * `sizes` is the width the picture takes in the viewer (90% of the screen, 1100px or 80% of its height).
  */
 export function viewerPhoto(src: string) {
-  const [, , copyWidth, width, height] = (sizes as Record<string, number[]>)[src];
+  const [, , copyWidth, width, height] = sizesOf(src);
   const copy = src.replace(/([^/]+)\.jpg$/, "large/$1.webp");
   return {
     src: copy,

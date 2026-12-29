@@ -1,12 +1,17 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 import AlbumGallery from "../../components/AlbumGallery";
-import { albums } from "../../lib/photos";
+import { existsSync } from "node:fs";
+import { albums, viewerPhoto } from "../../lib/photos";
 
 export function getStaticPaths() {
   return albums.map((album) => ({ params: { albumId: album.id }, props: { album } }));
 }
 const { album } = Astro.props;
+// Fail the build, rather than publish a viewer with a picture missing.
+for (const { src } of album.photos) {
+  if (!existsSync(`public${viewerPhoto(src).src}`)) throw new Error(`${src} has no viewer copy, run node scripts/images.mjs`);
+}
 ---
 <Layout title={album.title} description={album.description}>
   <AlbumGallery client:load album={album} />

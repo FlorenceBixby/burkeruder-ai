@@ -20,6 +20,7 @@
   /* For words: the same green and red, deep or pale enough to be read on the theme's paper. */
   --seafoam-text: #3B726D;
   --accent-text: var(--red-zissou);
+  --accent-text-large: var(--red-zissou); /* from 24px up, where less contrast is needed */
 }
 
 [data-theme="dark"] {
@@ -31,6 +32,7 @@
   --muted: var(--seafoam-light);
   --seafoam-text: #7FB5B0;
   --accent-text: #FF8A7A;
+  --accent-text-large: #E8604F;
 }
 
 * {

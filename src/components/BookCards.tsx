@@ -10,7 +10,7 @@ function Stars({ rating }: { rating: number }) {
           initial={{ opacity: 0, scale: 0 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: i * 0.06, type: "spring", stiffness: 400 }}
-          style={{ fontSize: "0.7rem", color: i <= rating ? "var(--accent)" : "var(--border)" }}
+          style={{ fontSize: "0.7rem", color: i <= rating ? "var(--accent-text)" : "var(--border)" }}
         >★</motion.span>
       ))}
     </div>

@@ -70,7 +70,7 @@ export default function LogPage() {
                     <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.25em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "4px" }}>
                       Day
                     </div>
-                    <div style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "3rem", color: "var(--accent-text)", lineHeight: 1 }}>
+                    <div style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "3rem", color: "var(--accent-text-large)", lineHeight: 1 }}>
                       {entry.day}
                     </div>
                   </div>
@@ -83,7 +83,7 @@ export default function LogPage() {
                     <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.8rem", color: "var(--muted)", lineHeight: 1.9, whiteSpace: "pre-wrap" }}>
                       {entry.body}
                     </div>
-                    <div style={{ marginTop: "16px", fontSize: "0.6875rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "rgba(127,181,176,0.5)", fontFamily: "Courier New, monospace" }}>
+                    <div style={{ marginTop: "16px", fontSize: "0.6875rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--seafoam-text)", fontFamily: "Courier New, monospace" }}>
                       Filed {new Date(entry.created_at).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
                     </div>
                   </div>

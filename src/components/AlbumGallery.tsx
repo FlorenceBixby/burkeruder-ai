@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "@/lib/motion";
 import ChapterReveal from "@/components/ChapterReveal";
+import { showOriginal } from "@/lib/viewer-fallback";
 import { smallPhoto, viewerPhoto, type Album } from "@/lib/photos";
 
 export default function AlbumGallery({ album }: { album: Album }) {
@@ -251,12 +252,13 @@ export default function AlbumGallery({ album }: { album: Album }) {
               >
                 <img
                   {...viewerPhoto(album.photos[lightboxIdx].src)}
+                  onError={(e) => showOriginal(e.currentTarget, album.photos[lightboxIdx].src)}
                   alt={album.photos[lightboxIdx].alt}
                   style={{ maxWidth: "100%", maxHeight: "80vh", width: "auto", height: "auto", objectFit: "contain", border: "2px solid rgba(255,255,255,0.08)" }}
                 />
                 <div style={{
                   marginTop: "16px", fontSize: "0.6875rem", letterSpacing: "0.25em",
-                  textTransform: "uppercase", color: "rgba(255,255,255,0.4)", fontFamily: "Courier New, monospace",
+                  textTransform: "uppercase", color: "rgba(255,255,255,0.55)", fontFamily: "Courier New, monospace",
                 }}>
                   Frame {String(lightboxIdx + 1).padStart(2, "0")} of {album.photos.length} — {album.title} — {album.date}
                 </div>

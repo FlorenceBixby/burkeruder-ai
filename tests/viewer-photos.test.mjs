@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import sharp from "sharp";
-import { viewerPhoto } from "../src/lib/photos.ts";
+import { smallPhoto, viewerPhoto } from "../src/lib/photos.ts";
+import { showOriginal } from "../src/lib/viewer-fallback.ts";
 
 const PUBLIC = new URL("../public/", import.meta.url);
 const file = (src) => new URL(`.${src}`, PUBLIC).pathname;
@@ -25,4 +26,20 @@ test("the viewer offers a lighter copy and the original, each at its real width"
     light += statSync(file(copy[0])).size;
   }
   assert.ok(light < all * 0.5, `${light} of ${all} bytes`);
+});
+
+test("a picture without its copies says what to run", () => {
+  for (const ask of [smallPhoto, viewerPhoto]) assert.throws(() => ask("/photos/nowhere/new.jpg"), /\/photos\/nowhere\/new\.jpg has no viewer copy, run node scripts\/images\.mjs/);
+  assert.match(readFileSync(new URL("../src/pages/photos/[albumId].astro", import.meta.url), "utf8"), /has no viewer copy, run node scripts\/images\.mjs/);
+});
+
+test("a copy that fails to load gives way to the original, once", () => {
+  const set = new Set(["srcset", "sizes"]);
+  const loads = [];
+  const img = { hasAttribute: (n) => set.has(n), removeAttribute: (n) => set.delete(n), set src(v) { loads.push(v); } };
+  showOriginal(img, "/photos/a/one.jpg");
+  showOriginal(img, "/photos/a/one.jpg"); // the original failed too
+  assert.deepEqual(loads, ["/photos/a/one.jpg"]);
+  assert.equal(set.size, 0);
+  assert.match(readFileSync(new URL("../src/components/AlbumGallery.tsx", import.meta.url), "utf8"), /onError=\{\(e\) => showOriginal\(e\.currentTarget, album\.photos\[lightboxIdx\]\.src\)\}/);
 });

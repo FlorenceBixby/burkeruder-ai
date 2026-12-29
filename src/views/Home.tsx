@@ -184,7 +184,7 @@ export default function Home() {
                 padding: "28px 16px",
                 textAlign: "center",
               }}>
-                <div style={{ fontFamily: "Georgia, serif", fontSize: "2rem", fontStyle: "italic", color: "var(--accent-text)" }}>
+                <div style={{ fontFamily: "Georgia, serif", fontSize: "2rem", fontStyle: "italic", color: "var(--accent-text-large)" }}>
                   {stat.num}
                 </div>
                 <div style={{ fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginTop: "6px" }}>
@@ -335,10 +335,10 @@ export default function Home() {
             ].map((item) => (
               <div key={item.num} style={{ background: "var(--card-bg)", padding: "28px 32px", position: "relative" }}>
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "12px" }}>
-                  <span style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "2rem", color: "var(--accent-text)", lineHeight: 1, opacity: 0.6 }}>
+                  <span style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "2rem", color: "var(--accent-text-large)", lineHeight: 1 }}>
                     {item.num}
                   </span>
-                  <span style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--seafoam-text)", border: "1px solid var(--seafoam)", padding: "2px 8px", opacity: 0.7, flexShrink: 0 }}>
+                  <span style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--seafoam-text)", border: "1px solid var(--seafoam)", padding: "2px 8px", flexShrink: 0 }}>
                     {item.tag}
                   </span>
                 </div>
