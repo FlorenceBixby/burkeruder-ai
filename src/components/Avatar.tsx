@@ -1,4 +1,5 @@
 import { motion } from "@/lib/motion";
+import Loops from "@/components/Loops";
 
 export default function Avatar() {
   return (
@@ -22,10 +23,7 @@ export default function Avatar() {
           lineHeight: 0,
         }}>
           {/* Floating animation wrapper */}
-          <motion.div
-            animate={{ y: [0, -8, 0] }}
-            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-          >
+          <Loops style={{ animation: "bob 5s ease-in-out infinite" }}>
             <img
               src="/avatar-480.webp"
               srcSet="/avatar-480.webp 480w, /avatar-840.webp 840w"
@@ -41,7 +39,7 @@ export default function Avatar() {
                 objectFit: "cover",
               }}
             />
-          </motion.div>
+          </Loops>
 
           {/* Subtle film grain overlay */}
           <div style={{

@@ -6,6 +6,7 @@ import SocialLinks from "@/components/SocialLinks";
 import FloatingElements from "@/components/FloatingElements";
 import JaguarShark from "@/components/JaguarShark";
 import WeatherDispatch from "@/components/WeatherDispatch";
+import Loops from "@/components/Loops";
 
 const roles = [
   "Curious Tinkerer",
@@ -30,7 +31,7 @@ export default function Home() {
         position: "relative",
       }}>
         {/* Top marquee */}
-        <div style={{ overflow: "hidden", width: "100%", position: "absolute", top: "70px", borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)", padding: "6px 0", background: "var(--card-bg)" }}>
+        <Loops style={{ overflow: "hidden", width: "100%", position: "absolute", top: "70px", borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)", padding: "6px 0", background: "var(--card-bg)" }}>
           <div className="marquee-track" style={{ gap: "48px" }}>
             {Array(8).fill(null).map((_, i) => (
               <span key={i} style={{ fontSize: "0.6875rem", letterSpacing: "0.25em", textTransform: "uppercase", color: "var(--muted)", paddingRight: "48px" }}>
@@ -38,7 +39,7 @@ export default function Home() {
               </span>
             ))}
           </div>
-        </div>
+        </Loops>
 
         {/* Inner layout — single col mobile, two col desktop */}
         <div className="hero-layout" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
@@ -76,11 +77,11 @@ export default function Home() {
             <motion.div
               className="hero-scroll-cue"
               initial={{ opacity: 0 }}
-              animate={{ opacity: 1, y: [0, 8, 0] }}
-              transition={{ delay: 3, duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 3, duration: 1.5, ease: "easeInOut" }}
               style={{ marginTop: "48px", color: "var(--muted)", fontSize: "0.7rem", letterSpacing: "0.2em", textTransform: "uppercase" }}
             >
-              ↓ Turn the page ↓
+              <Loops style={{ animation: "nudge 1.5s ease-in-out 3s infinite" }}>↓ Turn the page ↓</Loops>
             </motion.div>
           </div>
 

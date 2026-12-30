@@ -1,4 +1,5 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useInSight } from "@/components/Loops";
 import { reducedMotion } from "@/lib/motion";
 
 const never = () => () => {};
@@ -11,9 +12,11 @@ export default function Typewriter({ texts, speed = 60 }: { texts: string[]; spe
   // Asking for less motion shows everything at once. The built page can't know that, so the
   // first render matches it and the next one has the words.
   const still = useSyncExternalStore(never, () => reducedMotion, () => false);
+  const ref = useRef<HTMLSpanElement>(null);
+  const inSight = useInSight(ref);
 
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || !inSight) return;
     const current = texts[idx];
     if (!deleting && charIdx < current.length) {
       const t = setTimeout(() => {
@@ -36,10 +39,10 @@ export default function Typewriter({ texts, speed = 60 }: { texts: string[]; spe
       }, speed / 2);
       return () => clearTimeout(t);
     }
-  }, [charIdx, deleting, idx, texts, speed]);
+  }, [charIdx, deleting, idx, texts, speed, inSight]);
 
   return (
-    <span className="typewriter-cursor" style={{ color: "var(--seafoam-text)" }}>
+    <span ref={ref} data-paused={inSight ? undefined : ""} className="typewriter-cursor" style={{ color: "var(--seafoam-text)" }}>
       {still ? texts.join(" · ") : displayed}
     </span>
   );

@@ -31,3 +31,15 @@ test("quick taps on anything tappable don't zoom the page", () => {
     assert.ok(rule.split(",").map((s) => s.trim()).includes(what), what);
   }
 });
+
+test("what moves all the time is CSS, and stops out of sight", () => {
+  const views = FILES.filter((f) => f.endsWith(".tsx"));
+  assert.deepEqual(views.filter((f) => /repeat:\s*Infinity/.test(read(f))), []);
+  // The grain lies still.
+  assert.doesNotMatch(CSS, /@keyframes grain|animation: grain/);
+  assert.match(CSS, /\[data-paused\] \*[^{]*\{\s*animation-play-state: paused !important;/);
+  for (const part of ["Typewriter", "JaguarShark"]) assert.match(read(`components/${part}.tsx`), /useInSight\(/, part);
+  for (const part of ["components/FloatingElements", "components/Avatar", "views/Home"]) assert.match(read(`${part}.tsx`), /<Loops\b/, part);
+  const loops = read("components/Loops.tsx");
+  for (const what of ["IntersectionObserver", "visibilitychange", "data-paused"]) assert.ok(loops.includes(what), what);
+});
