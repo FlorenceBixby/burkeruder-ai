@@ -43,3 +43,8 @@ test("what moves all the time is CSS, and stops out of sight", () => {
   const loops = read("components/Loops.tsx");
   for (const what of ["IntersectionObserver", "visibilitychange", "data-paused"]) assert.ok(loops.includes(what), what);
 });
+
+test("a bottle is opened with a real button that says whether it is open", () => {
+  const bottle = read("views/Bottle.tsx");
+  assert.match(bottle, /<button type="button" aria-expanded=\{revealed === b\.id\}/);
+});

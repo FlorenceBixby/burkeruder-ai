@@ -129,12 +129,13 @@ export default function BottlePage() {
                     viewport={{ once: true }}
                     transition={{ delay: i * 0.05, duration: 0.5 }}
                     onClick={() => setRevealed(revealed === b.id ? null : b.id)}
-                    style={{ background: "var(--card-bg)", border: "2px solid var(--border)", padding: "20px 24px", cursor: "pointer", position: "relative", overflow: "hidden" }}
+                    style={{ background: "var(--card-bg)", border: "2px solid var(--border)", padding: "20px 24px", cursor: "pointer", position: "relative", overflow: "hidden", touchAction: "manipulation" }}
                   >
                     <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "3px", background: "#C0392B", opacity: 0.6 }} />
-                    <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "8px" }}>
+                    {/* The keyboard's way in: its click reaches the card, which opens or closes. */}
+                    <button type="button" aria-expanded={revealed === b.id} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "8px" }}>
                       Bottle #{String(i + 1).padStart(3, "0")} · {b.author ? `Signed — ${b.author}` : "Anonymous"}
-                    </div>
+                    </button>
                     <AnimatePresence initial={false}>
                       {revealed === b.id ? (
                         <motion.p
