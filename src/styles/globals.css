@@ -280,6 +280,18 @@ body::before {
   outline-offset: 2px;
 }
 
+/* A second quick tap on a control is a tap, not a zoom. */
+a[href],
+button,
+input,
+select,
+textarea,
+label,
+summary,
+[role="button"] {
+  touch-action: manipulation;
+}
+
 /* Read by screen readers, not shown. */
 .visually-hidden {
   position: absolute;

@@ -24,3 +24,10 @@ test("what a form says back is announced", () => {
   for (const file of ["Join", "Updates"]) assert.match(read(`views/${file}.tsx`), /<h[12] ref=\{takeFocus\} tabIndex=\{-1\}/, file);
   assert.match(CSS, /\.visually-hidden \{/);
 });
+
+test("quick taps on anything tappable don't zoom the page", () => {
+  const rule = CSS.match(/\n((?:[^\n{}]+,\n)*[^\n{}]+) \{\n  touch-action: manipulation;\n\}/)?.[1] ?? "";
+  for (const what of ["a[href]", "button", "input", "select", "textarea", "label", "summary", '[role="button"]']) {
+    assert.ok(rule.split(",").map((s) => s.trim()).includes(what), what);
+  }
+});
