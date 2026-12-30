@@ -7,10 +7,7 @@ import { agents } from "@/lib/agents";
 
 const legend = [
   { color: "var(--seafoam)", label: "Active" },
-  { color: "var(--muted)", label: "Paused" },
-  { color: "var(--muted)", label: "Retired" },
   { color: "var(--muted)", label: "Unknown" },
-  { color: "var(--seafoam)", label: "Concept" },
 ];
 
 export default function AgentsPage() {
@@ -25,7 +22,7 @@ export default function AgentsPage() {
 
   return (
     <main style={{ paddingTop: "65px", position: "relative", minHeight: "100vh" }}>
-      <FloatingElements />
+      <div aria-hidden="true"><FloatingElements /></div>
 
       <section style={{ padding: "clamp(60px, 7vw, 80px) clamp(24px, 5vw, 80px) 60px", textAlign: "center", maxWidth: "1200px", margin: "0 auto" }}>
         <motion.div
