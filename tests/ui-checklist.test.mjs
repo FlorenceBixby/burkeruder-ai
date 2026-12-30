@@ -8,7 +8,7 @@ const FILES = readdirSync(SRC, { recursive: true }).filter((f) => /\.(tsx|astro|
 const CSS = read("styles/globals.css");
 
 test("whatever has the keyboard's focus shows it", () => {
-  assert.match(CSS, /(^|\n):focus-visible \{\s*outline: \d+px solid var\(--accent\);/);
+  assert.match(CSS, /(^|\n):focus-visible \{\s*outline: \d+px solid var\(--accent-text\);/);
   assert.deepEqual(FILES.filter((f) => /outline\s*:\s*["']?(none|0)\b/.test(read(f))), []);
 });
 

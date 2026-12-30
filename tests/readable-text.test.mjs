@@ -145,3 +145,14 @@ test("the current page's name in the menu is in the readable red, and the line u
   assert.equal(menu.match(/color: [^,]*\? "var\(--accent-text\)"/g)?.length, 2);
   assert.match(menu, /borderBottom: [^,]*\? "2px solid var\(--accent\)"/);
 });
+
+test("the focus ring shows against the page and the cards in both themes", () => {
+  const ink = CSS.match(/\n:focus-visible \{\s*outline: \d+px solid var\(--([\w-]+)\);/)?.[1];
+  assert.ok(ink);
+  for (const [name, theme] of [["light", light], ["dark", vars('[data-theme="dark"]')]]) {
+    for (const paper of ["bg", "card-bg"]) {
+      const ratio = contrast(value(theme, ink), value(theme, paper));
+      assert.ok(ratio >= 3, `${name}: ${ink} on ${paper} is ${ratio.toFixed(1)} to 1`);
+    }
+  }
+});
