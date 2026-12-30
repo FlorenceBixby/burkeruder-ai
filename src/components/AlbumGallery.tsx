@@ -210,6 +210,7 @@ export default function AlbumGallery({ album }: { album: Album }) {
             <button
               type="button"
               aria-label="Previous photo"
+              className="photo-step"
               onClick={(e) => { e.stopPropagation(); prevPhoto(); }}
               style={{
                 position: "absolute", left: "16px", top: "50%", transform: "translateY(-50%)",
@@ -225,6 +226,7 @@ export default function AlbumGallery({ album }: { album: Album }) {
             <button
               type="button"
               aria-label="Next photo"
+              className="photo-step"
               onClick={(e) => { e.stopPropagation(); nextPhoto(); }}
               style={{
                 position: "absolute", right: "16px", top: "50%", transform: "translateY(-50%)",

@@ -329,6 +329,17 @@ summary,
   white-space: nowrap;
 }
 
+/* On a phone the viewer's arrows sit below the photo, not across it. */
+@media (max-width: 600px) {
+  .photo-viewer { padding-bottom: 96px !important; }
+  .photo-viewer img { max-height: calc(100dvh - 230px) !important; }
+  .photo-viewer .photo-step {
+    top: auto !important;
+    bottom: 24px;
+    transform: none !important;
+  }
+}
+
 /* ── NAVBAR MOBILE ──────────────────────────── */
 /* desktop: show links, hide hamburger */
 .nav-links-desktop { display: flex !important; }

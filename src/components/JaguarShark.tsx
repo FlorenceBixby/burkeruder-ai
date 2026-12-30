@@ -262,6 +262,8 @@ function SharkSVG() {
 
   return (
     <svg
+      role="img"
+      aria-label="The Jaguar Shark"
       viewBox="0 0 580 200"
       xmlns="http://www.w3.org/2000/svg"
       style={{ width: "100%", overflow: "visible" }}

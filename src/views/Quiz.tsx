@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { motion, AnimatePresence } from "@/lib/motion";
 import ChapterReveal from "@/components/ChapterReveal";
 
@@ -84,8 +84,14 @@ export default function QuizPage() {
   const [step, setStep] = useState(0);
   const [votes, setVotes] = useState<Record<string, number>>({});
   const [result, setResult] = useState<string | null>(null);
+  // After an answer the buttons go, so the keyboard and a screen reader go to what came next.
+  const answered = useRef(false);
+  const takeFocus = useCallback((heading: HTMLHeadingElement | null) => {
+    if (answered.current) heading?.focus();
+  }, []);
 
   function choose(role: string) {
+    answered.current = true;
     const next = { ...votes, [role]: (votes[role] ?? 0) + 1 };
     setVotes(next);
     if (step + 1 >= QUESTIONS.length) {
@@ -125,7 +131,7 @@ export default function QuizPage() {
                   <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--accent-text)", marginBottom: "8px" }}>
                     Your post:
                   </div>
-                  <h2 style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "clamp(1.6rem, 4vw, 2.4rem)", color: "var(--fg)", margin: "0 0 20px" }}>
+                  <h2 ref={takeFocus} tabIndex={-1} style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "clamp(1.6rem, 4vw, 2.4rem)", color: "var(--fg)", margin: "0 0 20px" }}>
                     {ROLE_LABELS[result]}
                   </h2>
                   <p style={{ fontFamily: "Courier New, monospace", fontSize: "0.78rem", color: "var(--muted)", lineHeight: 1.8, marginBottom: "32px" }}>
@@ -151,10 +157,10 @@ export default function QuizPage() {
                     <div key={i} style={{ height: "3px", flex: 1, background: i <= step ? "#C0392B" : "var(--border)", transition: "background 0.3s" }} />
                   ))}
                 </div>
-                <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "16px" }}>
+                <div id="quiz-step" style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "16px" }}>
                   Question {step + 1} of {QUESTIONS.length}
                 </div>
-                <h2 style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "clamp(1.2rem, 3vw, 1.6rem)", color: "var(--fg)", lineHeight: 1.4, marginBottom: "32px" }}>
+                <h2 ref={takeFocus} tabIndex={-1} aria-describedby="quiz-step" style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "clamp(1.2rem, 3vw, 1.6rem)", color: "var(--fg)", lineHeight: 1.4, marginBottom: "32px" }}>
                   {QUESTIONS[step].q}
                 </h2>
                 <div style={{ display: "grid", gap: "12px" }}>

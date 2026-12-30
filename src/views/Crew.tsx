@@ -184,6 +184,7 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
                   title={`${s.label}: ${s.typed}`}
+                  aria-label={`${s.label}: ${s.typed}`}
                   style={{
                     width: "28px", height: "28px",
                     background: "var(--ocean-deep)",

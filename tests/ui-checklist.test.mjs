@@ -48,3 +48,18 @@ test("a bottle is opened with a real button that says whether it is open", () =>
   const bottle = read("views/Bottle.tsx");
   assert.match(bottle, /<button type="button" aria-expanded=\{revealed === b\.id\}/);
 });
+
+test("the console's answer stays on the screen, and its words can be read", () => {
+  const admin = read("views/Admin.tsx");
+  assert.match(admin, /<div role="status" style=\{\{[^\n]*position: msg \? "sticky" : "static"/);
+  // Only colours that can be read on both of the console's backgrounds.
+  assert.doesNotMatch(admin, /color: "var\(--accent\)"|color: "#C0392B"|color: "var\(--seafoam\)"/);
+});
+
+test("the quiz, the shark, the crew's links and the photo arrows", () => {
+  const quiz = read("views/Quiz.tsx");
+  assert.equal(quiz.match(/<h2 ref=\{takeFocus\} tabIndex=\{-1\}/g)?.length, 2);
+  assert.match(read("components/JaguarShark.tsx"), /<svg\s+role="img"\s+aria-label="The Jaguar Shark"/);
+  assert.match(read("views/Crew.tsx"), /aria-label=\{`\$\{s\.label\}: \$\{s\.typed\}`\}/);
+  assert.match(CSS, /\.photo-viewer \.photo-step \{[^}]*bottom:/);
+});
