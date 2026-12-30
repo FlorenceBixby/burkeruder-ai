@@ -6,10 +6,8 @@ import FloatingElements from "@/components/FloatingElements";
 import { agents } from "@/lib/agents";
 
 const legend = [
-  { color: "#27AE60", label: "Healthy" },
-  { color: "var(--red-zissou)", label: "Failing" },
+  { color: "var(--seafoam)", label: "Active" },
   { color: "var(--muted)", label: "Unknown" },
-  { color: "var(--seafoam)", label: "Concept" },
 ];
 
 export default function AgentsPage() {
@@ -24,7 +22,7 @@ export default function AgentsPage() {
 
   return (
     <main style={{ paddingTop: "65px", position: "relative", minHeight: "100vh" }}>
-      <FloatingElements />
+      <div aria-hidden="true"><FloatingElements /></div>
 
       <section style={{ padding: "clamp(60px, 7vw, 80px) clamp(24px, 5vw, 80px) 60px", textAlign: "center", maxWidth: "1200px", margin: "0 auto" }}>
         <motion.div
@@ -51,8 +49,7 @@ export default function AgentsPage() {
           transition={{ delay: 0.2, duration: 0.6 }}
           style={{ color: "var(--muted)", marginTop: "16px", fontSize: "0.9rem", letterSpacing: "0.05em", maxWidth: "560px", margin: "16px auto 0" }}
         >
-          Everything running quietly below deck — the small crew of AI agents
-          handling my personal inboxes, research, and upkeep so I don't have to.
+          The small crew of AI agents below deck.
         </motion.p>
 
         <motion.div
