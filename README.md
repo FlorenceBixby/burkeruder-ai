@@ -19,8 +19,8 @@ npm run build   # writes out/
 Merging to `main` releases the site, while the repository variable `RELEASES` is `on`:
 
 1. CI checks the commit and builds the pages with a stamp: the commit, the run and the attempt (`<meta name="x-deploy-sha">`).
-2. The release job publishes that same build, waits until the live pages show the new stamp, and reads the main pages and `/api/count`.
-3. If that fails, it puts the previous deployment back and the run turns red.
+2. The release job publishes that same build, waits until the live pages show the new stamp, and reads the main pages, each against the content policy it came with, and `/api/count`.
+3. If that fails, it puts the previous deployment back and the run turns red. If only something added to the live pages after the build doesn't fit the content policy, the run turns red and the release stays.
 4. The reunion page follows, when the live one isn't from the last commit that changed it, or doesn't answer.
 
 Database changes are never part of a release: run migrations by hand, and make them work with the code on both sides.
