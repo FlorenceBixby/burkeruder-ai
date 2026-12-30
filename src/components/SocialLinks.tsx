@@ -2,7 +2,7 @@ import { motion } from "@/lib/motion";
 
 const socials = [
   { label: "Twitter / X", handle: "@BurkeRuder", href: "https://x.com/BurkeRuder", icon: "𝕏" },
-  { label: "GitHub", handle: "FlorenceBixby", href: "https://github.com/FlorenceBixby", icon: "⌥" },
+  { label: "GitHub", handle: "burkeruder", href: "https://github.com/burkeruder", icon: "⌥" },
   { label: "LinkedIn", handle: "burke-ruder", href: "https://www.linkedin.com/in/burke-ruder/", icon: "in" },
   { label: "Discord", handle: "Mr.Bixby", href: "https://discord.com/users/Mr.Bixby", icon: "◈" },
   { label: "Instagram", handle: "@burkeruder", href: "https://instagram.com/burkeruder", icon: "◻" },
