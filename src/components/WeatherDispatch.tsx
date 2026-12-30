@@ -55,23 +55,23 @@ export default function WeatherDispatch() {
       <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "3px", background: "#C0392B" }} />
       <div style={{ position: "absolute", inset: "6px", border: "1px solid var(--border)", pointerEvents: "none", opacity: 0.25 }} />
 
-      <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.5rem", letterSpacing: "0.3em", textTransform: "uppercase", color: "#C0392B", marginBottom: "12px" }}>
+      <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.3em", textTransform: "uppercase", color: "var(--accent-text)", marginBottom: "12px" }}>
         Station Report — Austin, TX
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px", marginBottom: "14px" }}>
         <div>
-          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.48rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "2px" }}>Temp</div>
+          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "2px" }}>Temp</div>
           <div style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "1.4rem", color: "var(--fg)", lineHeight: 1 }}>{wx.temp}°</div>
         </div>
         <div>
-          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.48rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "2px" }}>Wind</div>
+          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "2px" }}>Wind</div>
           <div style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "1.4rem", color: "var(--fg)", lineHeight: 1 }}>{wx.windspeed}</div>
-          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.45rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.1em" }}>mph</div>
+          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.1em" }}>mph</div>
         </div>
         <div>
-          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.48rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "2px" }}>Sky</div>
-          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", color: "var(--accent)", lineHeight: 1.3 }}>{info.label}</div>
+          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "2px" }}>Sky</div>
+          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", color: "var(--accent-text)", lineHeight: 1.3 }}>{info.label}</div>
         </div>
       </div>
 

@@ -115,7 +115,7 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
               border: "2px solid rgba(127,181,176,0.2)",
               display: "flex", alignItems: "center", justifyContent: "center",
               fontFamily: "Georgia, serif", fontStyle: "italic",
-              fontSize: "1.6rem", color: "rgba(127,181,176,0.5)",
+              fontSize: "1.6rem", color: "rgba(168,212,208,0.85)",
             }}>
               {member.name.charAt(0)}
             </div>
@@ -128,7 +128,7 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
           background: "#C0392B",
           padding: "3px 8px",
           fontFamily: "Courier New, monospace",
-          fontSize: "0.5rem", letterSpacing: "0.2em",
+          fontSize: "0.6875rem", letterSpacing: "0.2em",
           textTransform: "uppercase", color: "#F5F0E8",
         }}>
           TEAM ZISSOU
@@ -140,7 +140,7 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
             background: "rgba(212,175,55,0.95)",
             padding: "3px 8px",
             fontFamily: "Courier New, monospace",
-            fontSize: "0.5rem", letterSpacing: "0.15em",
+            fontSize: "0.6875rem", letterSpacing: "0.15em",
             textTransform: "uppercase", color: "#060D18",
             display: "flex", alignItems: "center", gap: "4px",
           }}>
@@ -152,9 +152,9 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
       {/* Info */}
       <div style={{ padding: "16px 18px 20px" }}>
         <div style={{
-          fontFamily: "Courier New, monospace", fontSize: "0.55rem",
+          fontFamily: "Courier New, monospace", fontSize: "0.6875rem",
           letterSpacing: "0.2em", textTransform: "uppercase",
-          color: "var(--accent)", marginBottom: "4px",
+          color: "var(--accent-text)", marginBottom: "4px",
         }}>
           {roleLabel}
         </div>
@@ -197,7 +197,7 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
                   }}
                   onMouseEnter={(e) => {
                     (e.currentTarget as HTMLElement).style.borderColor = "var(--seafoam)";
-                    (e.currentTarget as HTMLElement).style.color = "var(--seafoam)";
+                    (e.currentTarget as HTMLElement).style.color = "var(--seafoam-text)";
                   }}
                   onMouseLeave={(e) => {
                     (e.currentTarget as HTMLElement).style.borderColor = "var(--border)";
@@ -212,8 +212,8 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
 
         {site && (
           <div style={{
-            marginTop: "12px", fontSize: "0.55rem", letterSpacing: "0.15em",
-            textTransform: "uppercase", color: "var(--seafoam)",
+            marginTop: "12px", fontSize: "0.6875rem", letterSpacing: "0.15em",
+            textTransform: "uppercase", color: "var(--seafoam-text)",
             fontFamily: "Courier New, monospace",
           }}>
             ↗ Visit Site
@@ -276,7 +276,7 @@ export default function CrewPage() {
         </ChapterReveal>
         {count !== null && count > 0 && (
           <ChapterReveal delay={0.18}>
-            <div style={{ marginTop: "20px", fontFamily: "Courier New, monospace", fontSize: "0.65rem", letterSpacing: "0.25em", textTransform: "uppercase", color: "var(--seafoam)" }}>
+            <div style={{ marginTop: "20px", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.25em", textTransform: "uppercase", color: "var(--seafoam-text)" }}>
               ⚓ {count} soul{count !== 1 ? "s" : ""} aboard
             </div>
           </ChapterReveal>
@@ -335,13 +335,13 @@ export default function CrewPage() {
             <p style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "1.2rem", color: "var(--muted)" }}>
               "Nobody's signed on yet. Be the first."
             </p>
-            <p style={{ marginTop: "8px", fontSize: "0.6rem", letterSpacing: "0.2em", color: "var(--muted)", textTransform: "uppercase", fontFamily: "Courier New, monospace" }}>
+            <p style={{ marginTop: "8px", fontSize: "0.6875rem", letterSpacing: "0.2em", color: "var(--muted)", textTransform: "uppercase", fontFamily: "Courier New, monospace" }}>
               — Steve Zissou, probably
             </p>
             <div style={{ marginTop: "32px" }}>
               <a href="/join/" style={{
                 padding: "12px 28px", border: "2px solid var(--border)",
-                fontFamily: "Courier New, monospace", fontSize: "0.65rem",
+                fontFamily: "Courier New, monospace", fontSize: "0.6875rem",
                 letterSpacing: "0.2em", textTransform: "uppercase",
                 color: "var(--fg)", textDecoration: "none",
               }}>
@@ -364,10 +364,10 @@ export default function CrewPage() {
         borderTop: "2px solid var(--border)", padding: "32px 24px",
         textAlign: "center", background: "var(--card-bg)",
       }}>
-        <div style={{ fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
+        <div style={{ fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
           © {new Date().getFullYear()} Burke Ruder — Austin, Texas
         </div>
-        <div style={{ marginTop: "8px", fontSize: "0.7rem", color: "var(--seafoam)", fontFamily: "Georgia, serif", fontStyle: "italic" }}>
+        <div style={{ marginTop: "8px", fontSize: "0.7rem", color: "var(--seafoam-text)", fontFamily: "Georgia, serif", fontStyle: "italic" }}>
           "Unprepared? Perhaps. But enthusiastic." — Team Zissou
         </div>
       </footer>

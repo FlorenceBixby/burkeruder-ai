@@ -93,10 +93,10 @@ export default function AgentsPage() {
         textAlign: "center",
         background: "var(--card-bg)",
       }}>
-        <div style={{ fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
+        <div style={{ fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
           © {new Date().getFullYear()} Burke Ruder — Austin, Texas
         </div>
-        <div style={{ marginTop: "8px", fontSize: "0.7rem", color: "var(--seafoam)", fontFamily: "Georgia, serif", fontStyle: "italic" }}>
+        <div style={{ marginTop: "8px", fontSize: "0.7rem", color: "var(--seafoam-text)", fontFamily: "Georgia, serif", fontStyle: "italic" }}>
           "The crew doesn't need to sleep. That's the whole point." — Team Zissou
         </div>
       </footer>
