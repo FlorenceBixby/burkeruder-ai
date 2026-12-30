@@ -335,10 +335,18 @@ summary,
 .nav-mobile-controls { display: none !important; }
 .nav-mobile-menu { display: none !important; }
 
-@media (max-width: 760px) {
+/* The row of links needs about 905 px. */
+@media (max-width: 939px) {
   .nav-links-desktop { display: none !important; }
   .nav-mobile-controls { display: flex !important; }
   .nav-mobile-menu { display: flex !important; }
+}
+
+/* On a short screen, such as a phone on its side, the menu scrolls. */
+.nav-mobile-menu {
+  max-height: calc(100dvh - 65px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* ── RESPONSIVE GRIDS ───────────────────────── */

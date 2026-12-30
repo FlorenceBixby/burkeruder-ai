@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "@/lib/motion";
 import { useTheme } from "./ThemeProvider";
 
@@ -54,6 +54,18 @@ const trim = (p: string) => p.replace(/(.)\/$/, "$1");
 export default function Navbar({ pathname: current }: { pathname: string }) {
   const pathname = trim(current);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMenuOpen(false);
+      menuButton.current?.focus();
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [menuOpen]);
 
   return (
     <>
@@ -93,7 +105,7 @@ export default function Navbar({ pathname: current }: { pathname: string }) {
         {/* Desktop links */}
         <div className="nav-links-desktop" style={{ display: "flex", alignItems: "center", gap: "28px" }}>
           {links.map(({ href, label }) => (
-            <a key={href} href={href} style={{ textDecoration: "none" }}>
+            <a key={href} href={href} aria-current={trim(href) === pathname ? "page" : undefined} style={{ textDecoration: "none" }}>
               <span style={{
                 fontSize: "0.72rem",
                 letterSpacing: "0.18em",
@@ -116,8 +128,10 @@ export default function Navbar({ pathname: current }: { pathname: string }) {
         <div className="nav-mobile-controls" style={{ display: "none", alignItems: "center", gap: "12px" }}>
           <ThemeToggle />
           <button
+            ref={menuButton}
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label="Toggle menu"
+            aria-expanded={menuOpen}
             style={{
               background: "none",
               border: "2px solid var(--border)",
@@ -165,6 +179,7 @@ export default function Navbar({ pathname: current }: { pathname: string }) {
               <a
                 key={href}
                 href={href}
+                aria-current={trim(href) === pathname ? "page" : undefined}
                 onClick={() => setMenuOpen(false)}
                 style={{ textDecoration: "none" }}
               >
