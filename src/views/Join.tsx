@@ -44,7 +44,7 @@ const INPUT: React.CSSProperties = {
 const LABEL: React.CSSProperties = {
   display: "block",
   fontFamily: "Courier New, monospace",
-  fontSize: "0.6rem",
+  fontSize: "0.6875rem",
   letterSpacing: "0.2em",
   textTransform: "uppercase",
   color: "var(--muted)",
@@ -149,10 +149,10 @@ export default function JoinPage() {
           <p style={{ color: "var(--muted)", marginTop: "16px", lineHeight: 1.8, fontFamily: "Courier New, monospace", fontSize: "0.8rem" }}>
             You're on the manifest — pending the captain's approval. Once cleared, your card will appear in the crew gallery.
           </p>
-          <div style={{ marginTop: "24px", fontFamily: "Georgia, serif", fontStyle: "italic", color: "var(--seafoam)", fontSize: "0.9rem" }}>
+          <div style={{ marginTop: "24px", fontFamily: "Georgia, serif", fontStyle: "italic", color: "var(--seafoam-text)", fontSize: "0.9rem" }}>
             "You won't regret it." — Steve Zissou
           </div>
-          <a href="/crew/" style={{ display: "inline-block", marginTop: "32px", padding: "12px 28px", border: "2px solid var(--border)", fontFamily: "Courier New, monospace", fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--fg)", textDecoration: "none" }}>
+          <a href="/crew/" style={{ display: "inline-block", marginTop: "32px", padding: "12px 28px", border: "2px solid var(--border)", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--fg)", textDecoration: "none" }}>
             ← View the Crew
           </a>
         </motion.div>
@@ -175,7 +175,7 @@ export default function JoinPage() {
     <main style={{ paddingTop: "65px", minHeight: "100vh" }}>
       <section style={{ padding: "clamp(60px, 7vw, 100px) clamp(24px, 5vw, 80px) 80px", maxWidth: "680px", margin: "0 auto" }}>
         <ChapterReveal>
-          <a href="/crew/" style={{ textDecoration: "none", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", fontFamily: "Courier New, monospace", display: "inline-block", marginBottom: "40px" }}>
+          <a href="/crew/" style={{ textDecoration: "none", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", fontFamily: "Courier New, monospace", display: "inline-block", marginBottom: "40px" }}>
             ← Back to the Manifest
           </a>
         </ChapterReveal>
@@ -215,7 +215,7 @@ export default function JoinPage() {
                 <div>
                   <label style={LABEL} htmlFor="site_url">Personal Site URL</label>
                   <input id="site_url" name="site_url" type="url" style={INPUT} placeholder="https://yoursite.com" />
-                  <div style={{ fontSize: "0.55rem", color: "var(--muted)", marginTop: "5px", fontFamily: "Courier New, monospace", letterSpacing: "0.1em" }}>Where your card links to</div>
+                  <div style={{ fontSize: "0.6875rem", color: "var(--muted)", marginTop: "5px", fontFamily: "Courier New, monospace", letterSpacing: "0.1em" }}>Where your card links to</div>
                 </div>
 
                 {/* Bio */}
@@ -238,7 +238,7 @@ export default function JoinPage() {
                       style={{ ...INPUT, resize: "vertical", lineHeight: 1.7, paddingBottom: "28px", border: transformedBio ? "2px solid var(--seafoam)" : "2px solid var(--border)" }}
                       placeholder="A sentence or two about yourself and what you do aboard the Belafonte."
                     />
-                    <div style={{ position: "absolute", bottom: "8px", right: "12px", fontFamily: "Courier New, monospace", fontSize: "0.5rem", color: "var(--muted)", letterSpacing: "0.1em" }}>
+                    <div style={{ position: "absolute", bottom: "8px", right: "12px", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", color: "var(--muted)", letterSpacing: "0.1em" }}>
                       {(transformedBio ?? bioValue).length}/280
                     </div>
                   </div>
@@ -250,12 +250,12 @@ export default function JoinPage() {
                           type="button"
                           onClick={transformBio}
                           disabled={bioStatus === "transforming"}
-                          style={{ padding: "8px 16px", background: bioStatus === "transforming" ? "var(--muted)" : "var(--ocean-deep)", border: "none", color: "var(--ivory)", fontFamily: "Courier New, monospace", fontSize: "0.55rem", letterSpacing: "0.2em", textTransform: "uppercase", cursor: bioStatus === "transforming" ? "not-allowed" : "pointer" }}
+                          style={{ padding: "8px 16px", background: bioStatus === "transforming" ? "var(--muted)" : "var(--ocean-deep)", border: "none", color: "var(--ivory)", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", cursor: bioStatus === "transforming" ? "not-allowed" : "pointer" }}
                         >
                           {bioStatus === "transforming" ? "Translating…" : "✦ Wes Anderson–ify"}
                         </button>
                         {bioStatus === "error" && (
-                          <span style={{ fontFamily: "Courier New, monospace", fontSize: "0.55rem", color: "var(--accent)" }}>{bioError}</span>
+                          <span style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", color: "var(--accent-text)" }}>{bioError}</span>
                         )}
                       </motion.div>
                     )}
@@ -264,11 +264,11 @@ export default function JoinPage() {
                   <AnimatePresence>
                     {transformedBio && (
                       <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} style={{ marginTop: "10px", display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-                        <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.55rem", color: "var(--seafoam)", letterSpacing: "0.12em" }}>✓ Wes Anderson edition</div>
+                        <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", color: "var(--seafoam-text)", letterSpacing: "0.12em" }}>✓ Wes Anderson edition</div>
                         <button
                           type="button"
                           onClick={() => { setTransformedBio(null); setBioStatus("idle"); }}
-                          style={{ padding: "6px 12px", background: "none", border: "1px solid var(--border)", color: "var(--muted)", fontFamily: "Courier New, monospace", fontSize: "0.5rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer" }}
+                          style={{ padding: "6px 12px", background: "none", border: "1px solid var(--border)", color: "var(--muted)", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer" }}
                         >
                           Revert
                         </button>
@@ -298,16 +298,16 @@ export default function JoinPage() {
                           style={{ width: "160px", height: "160px", objectFit: "cover", filter: uniformUrl ? "none" : "sepia(0.35) contrast(1.08) brightness(0.95)", display: "block", margin: "0 auto", border: uniformUrl ? "2px solid var(--seafoam)" : "none" }}
                         />
                         {uniformUrl && (
-                          <div style={{ marginTop: "8px", fontFamily: "Courier New, monospace", fontSize: "0.55rem", letterSpacing: "0.12em", color: "var(--seafoam)", textTransform: "uppercase" }}>
+                          <div style={{ marginTop: "8px", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.12em", color: "var(--seafoam-text)", textTransform: "uppercase" }}>
                             ✓ Uniform generated
                           </div>
                         )}
-                        <div style={{ fontSize: "0.55rem", color: "var(--muted)", marginTop: "8px", fontFamily: "Courier New, monospace", letterSpacing: "0.1em" }}>Click to change photo</div>
+                        <div style={{ fontSize: "0.6875rem", color: "var(--muted)", marginTop: "8px", fontFamily: "Courier New, monospace", letterSpacing: "0.1em" }}>Click to change photo</div>
                       </div>
                     ) : (
                       <>
                         <div style={{ fontSize: "1.8rem", color: "var(--muted)", marginBottom: "8px" }}>⬆</div>
-                        <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.65rem", letterSpacing: "0.1em", color: "var(--muted)" }}>Upload a photo — JPG or PNG, max 5MB</div>
+                        <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.1em", color: "var(--muted)" }}>Upload a photo — JPG or PNG, max 5MB</div>
                       </>
                     )}
                   </div>
@@ -316,7 +316,7 @@ export default function JoinPage() {
                     <button
                       type="button"
                       onClick={removePhoto}
-                      style={{ marginTop: "8px", padding: "6px 12px", background: "none", border: "1px solid var(--border)", color: "var(--muted)", fontFamily: "Courier New, monospace", fontSize: "0.5rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer" }}
+                      style={{ marginTop: "8px", padding: "6px 12px", background: "none", border: "1px solid var(--border)", color: "var(--muted)", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.15em", textTransform: "uppercase", cursor: "pointer" }}
                     >
                       Remove photo
                     </button>
@@ -332,21 +332,21 @@ export default function JoinPage() {
                         style={{ marginTop: "16px", padding: "20px", border: "2px solid var(--border)", background: "var(--card-bg)", position: "relative" }}
                       >
                         <div style={{ position: "absolute", inset: "4px", border: "1px solid var(--border)", pointerEvents: "none", opacity: 0.3 }} />
-                        <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--accent)", marginBottom: "8px" }}>
+                        <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--accent-text)", marginBottom: "8px" }}>
                           ✦ Zissou Uniform Generator
                         </div>
-                        <p style={{ fontFamily: "Courier New, monospace", fontSize: "0.65rem", color: "var(--muted)", lineHeight: 1.7, marginBottom: "16px" }}>
+                        <p style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", color: "var(--muted)", lineHeight: 1.7, marginBottom: "16px" }}>
                           Let AI dress you in a Team Zissou uniform for your crew photo. Takes ~20 seconds.
                         </p>
 
                         {uniformStatus === "generating" && (
-                          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.65rem", color: "var(--muted)", letterSpacing: "0.1em", marginBottom: "12px" }}>
-                            <span style={{ animation: "blink 1s step-end infinite", color: "var(--accent)" }}>▮</span> Suiting you up…
+                          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", color: "var(--muted)", letterSpacing: "0.1em", marginBottom: "12px" }}>
+                            <span style={{ animation: "blink 1s step-end infinite", color: "var(--accent-text)" }}>▮</span> Suiting you up…
                           </div>
                         )}
 
                         {uniformStatus === "error" && (
-                          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", color: "var(--accent)", marginBottom: "12px" }}>
+                          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", color: "var(--accent-text)", marginBottom: "12px" }}>
                             {uniformError}
                           </div>
                         )}
@@ -356,7 +356,7 @@ export default function JoinPage() {
                             type="button"
                             onClick={generateUniform}
                             disabled={uniformStatus === "generating"}
-                            style={{ padding: "10px 20px", background: uniformStatus === "generating" ? "var(--muted)" : "var(--ocean-deep)", border: "none", color: "var(--ivory)", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", cursor: uniformStatus === "generating" ? "not-allowed" : "pointer" }}
+                            style={{ padding: "10px 20px", background: uniformStatus === "generating" ? "var(--muted)" : "var(--ocean-deep)", border: "none", color: "var(--ivory)", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", cursor: uniformStatus === "generating" ? "not-allowed" : "pointer" }}
                           >
                             {uniformStatus === "generating" ? "Generating…" : uniformStatus === "done" ? "↺ Regenerate" : "→ Generate Uniform"}
                           </button>
@@ -364,7 +364,7 @@ export default function JoinPage() {
                             <button
                               type="button"
                               onClick={() => { setUniformUrl(null); setUniformStatus("idle"); }}
-                              style={{ padding: "10px 20px", background: "none", border: "2px solid var(--border)", color: "var(--muted)", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", cursor: "pointer" }}
+                              style={{ padding: "10px 20px", background: "none", border: "2px solid var(--border)", color: "var(--muted)", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", cursor: "pointer" }}
                             >
                               Use Original
                             </button>
@@ -391,7 +391,7 @@ export default function JoinPage() {
               </div>
 
               {status === "error" && (
-                <div style={{ marginTop: "20px", padding: "12px 16px", border: "2px solid var(--accent)", color: "var(--accent)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>
+                <div style={{ marginTop: "20px", padding: "12px 16px", border: "2px solid var(--accent)", color: "var(--accent-text)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>
                   {errorMsg}
                 </div>
               )}

@@ -31,7 +31,7 @@ function StatusPill({ agent, entry }: { agent: Agent; entry?: AgentStatusEntry }
     return (
       <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "12px", marginTop: "8px" }}>
         <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "var(--seafoam)", display: "inline-block" }} />
-        <span style={{ fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
+        <span style={{ fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
           Concept
         </span>
       </div>
@@ -45,11 +45,11 @@ function StatusPill({ agent, entry }: { agent: Agent; entry?: AgentStatusEntry }
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "12px", marginTop: "8px", flexWrap: "wrap" }}>
       <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: config.color, display: "inline-block" }} />
-      <span style={{ fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
+      <span style={{ fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
         {agent.trigger === "event-driven" ? "Event-driven" : config.label}
       </span>
       {timeLabel && (
-        <span style={{ marginLeft: "auto", fontSize: "0.65rem", color: "var(--muted)" }}>
+        <span style={{ marginLeft: "auto", fontSize: "0.6875rem", color: "var(--muted)" }}>
           {verb} · {timeLabel}
         </span>
       )}
@@ -80,7 +80,7 @@ export default function AgentCard({ agent, index, status }: { agent: Agent; inde
         right: 0,
         background: "var(--ocean-deep)",
         color: "var(--ivory)",
-        fontSize: "0.6rem",
+        fontSize: "0.6875rem",
         letterSpacing: "0.15em",
         padding: "4px 10px",
         textTransform: "uppercase",
@@ -105,18 +105,18 @@ export default function AgentCard({ agent, index, status }: { agent: Agent; inde
         {agent.description}
       </p>
 
-      <p style={{ fontSize: "0.65rem", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--seafoam)" }}>
+      <p style={{ fontSize: "0.6875rem", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--seafoam-text)" }}>
         {agent.cadence}
       </p>
 
       {agent.reportsTo && (
-        <p style={{ fontSize: "0.65rem", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--muted)", marginTop: "6px" }}>
+        <p style={{ fontSize: "0.6875rem", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--muted)", marginTop: "6px" }}>
           Reports to {agent.reportsTo}
         </p>
       )}
 
       {url && (
-        <p style={{ fontSize: "0.65rem", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--muted)", marginTop: "10px" }}>
+        <p style={{ fontSize: "0.6875rem", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--muted)", marginTop: "10px" }}>
           View on GitHub &#8599;
         </p>
       )}

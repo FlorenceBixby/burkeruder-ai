@@ -56,11 +56,11 @@ export default function JaguarShark() {
       >
         <span style={{
           fontFamily: "Courier New, monospace",
-          fontSize: "0.65rem",
+          fontSize: "0.6875rem",
           fontWeight: 700,
           letterSpacing: "0.3em",
           textTransform: "uppercase",
-          color: "rgba(127, 181, 176, 0.45)",
+          color: "rgba(127, 181, 176, 0.7)",
           borderTop: "1px solid rgba(127, 181, 176, 0.2)",
           borderBottom: "1px solid rgba(127, 181, 176, 0.2)",
           padding: "4px 14px",
@@ -221,10 +221,10 @@ export default function JaguarShark() {
         <span style={{
           display: "block",
           marginTop: "14px",
-          fontSize: "0.58rem",
+          fontSize: "0.6875rem",
           letterSpacing: "0.28em",
           textTransform: "uppercase",
-          color: "rgba(127, 181, 176, 0.35)",
+          color: "rgba(127, 181, 176, 0.7)",
           fontFamily: "Courier New, monospace",
         }}>
           — Steve Zissou

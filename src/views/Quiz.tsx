@@ -119,10 +119,10 @@ export default function QuizPage() {
                 <div style={{ position: "relative", padding: "48px 40px", background: "var(--card-bg)", border: "2px solid var(--border)", textAlign: "center" }}>
                   <div style={{ position: "absolute", inset: "6px", border: "1px solid var(--border)", pointerEvents: "none", opacity: 0.35 }} />
                   <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "4px", background: "#C0392B" }} />
-                  <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.55rem", letterSpacing: "0.3em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "20px" }}>
+                  <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.3em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "20px" }}>
                     Personnel File — Classified
                   </div>
-                  <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "#C0392B", marginBottom: "8px" }}>
+                  <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--accent-text)", marginBottom: "8px" }}>
                     Your post:
                   </div>
                   <h2 style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "clamp(1.6rem, 4vw, 2.4rem)", color: "var(--fg)", margin: "0 0 20px" }}>
@@ -134,11 +134,11 @@ export default function QuizPage() {
                   <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
                     <a
                       href={`/join/?role=${result}`}
-                      style={{ padding: "12px 28px", background: "#C0392B", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase", textDecoration: "none" }}
+                      style={{ padding: "12px 28px", background: "#C0392B", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", textDecoration: "none" }}
                     >
                       → Sign the Manifest
                     </a>
-                    <button onClick={restart} style={{ padding: "12px 28px", border: "2px solid var(--border)", background: "transparent", color: "var(--fg)", fontFamily: "Courier New, monospace", fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase", cursor: "pointer" }}>
+                    <button onClick={restart} style={{ padding: "12px 28px", border: "2px solid var(--border)", background: "transparent", color: "var(--fg)", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", cursor: "pointer" }}>
                       ↺ Try Again
                     </button>
                   </div>
@@ -151,7 +151,7 @@ export default function QuizPage() {
                     <div key={i} style={{ height: "3px", flex: 1, background: i <= step ? "#C0392B" : "var(--border)", transition: "background 0.3s" }} />
                   ))}
                 </div>
-                <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.55rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "16px" }}>
+                <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "16px" }}>
                   Question {step + 1} of {QUESTIONS.length}
                 </div>
                 <h2 style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "clamp(1.2rem, 3vw, 1.6rem)", color: "var(--fg)", lineHeight: 1.4, marginBottom: "32px" }}>

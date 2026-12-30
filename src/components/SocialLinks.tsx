@@ -55,7 +55,7 @@ export default function SocialLinks() {
             {s.icon}
           </span>
           <div>
-            <div style={{ fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
+            <div style={{ fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
               {s.label}
             </div>
             <div style={{ fontSize: "0.85rem", fontWeight: "600", marginTop: "2px" }}>

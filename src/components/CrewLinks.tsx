@@ -10,7 +10,7 @@ export default function CrewLinks({ member }: { member: LinkFields }) {
         <div key={l.key}>
           <div>{l.label}: {l.typed}</div>
           {l.goesTo === null
-            ? <div style={{ color: "#C0392B" }}>&nbsp;&nbsp;won&#39;t be a link on the crew page</div>
+            ? <div style={{ color: "var(--accent-text)" }}>&nbsp;&nbsp;won&#39;t be a link on the crew page</div>
             : l.goesTo !== l.typed && <div>&nbsp;&nbsp;goes to {l.goesTo}</div>}
         </div>
       ))}

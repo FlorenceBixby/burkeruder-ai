@@ -39,7 +39,7 @@ export default function Typewriter({ texts, speed = 60 }: { texts: string[]; spe
   }, [charIdx, deleting, idx, texts, speed]);
 
   return (
-    <span className="typewriter-cursor" style={{ color: "var(--seafoam)" }}>
+    <span className="typewriter-cursor" style={{ color: "var(--seafoam-text)" }}>
       {still ? texts.join(" · ") : displayed}
     </span>
   );
