@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "@/lib/motion";
 import ChapterReveal from "@/components/ChapterReveal";
+import { loadList } from "@/lib/load-list";
 
 interface Bottle { id: string; message: string; author: string | null; created_at: string; }
 
@@ -13,8 +14,7 @@ export default function BottlePage() {
   const [revealed, setRevealed] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/bottle")
-      .then((r) => r.json())
+    loadList<Bottle>("/api/bottle")
       .then(setBottles)
       .catch(() => {});
   }, []);

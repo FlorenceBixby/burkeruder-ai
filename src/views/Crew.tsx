@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "@/lib/motion";
 import ChapterReveal from "@/components/ChapterReveal";
 import { crewLinks, type LinkKey } from "@/lib/crew-links";
+import { loadList } from "@/lib/load-list";
 
 interface CrewMember {
   id: string;
@@ -239,13 +240,14 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
 export default function CrewPage() {
   const [crew, setCrew] = useState<CrewMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [count, setCount] = useState<number | null>(null);
 
   useEffect(() => {
-    fetch("/api/crew")
-      .then((r) => r.json())
-      .then((data) => { setCrew(data); setLoading(false); })
-      .catch(() => setLoading(false));
+    loadList<CrewMember>("/api/crew")
+      .then(setCrew)
+      .catch(() => setFailed(true))
+      .finally(() => setLoading(false));
     fetch("/api/count")
       .then((r) => r.json())
       .then((d: { count: number }) => setCount(d.count))
@@ -329,6 +331,12 @@ export default function CrewPage() {
                 </div>
               </div>
             ))}
+          </div>
+        ) : failed ? (
+          <div style={{ textAlign: "center", padding: "80px 0" }}>
+            <p role="alert" style={{ fontFamily: "Georgia, serif", fontStyle: "italic", color: "var(--muted)", fontSize: "1.1rem" }}>
+              The crew list couldn't be loaded. Please try again later.
+            </p>
           </div>
         ) : crew.length === 0 ? (
           <div style={{ textAlign: "center", padding: "80px 0" }}>
