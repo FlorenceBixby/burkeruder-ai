@@ -50,6 +50,10 @@ const LABEL: React.CSSProperties = {
   marginBottom: "6px",
 };
 
+// The thank-you takes the form's place: the keyboard, and a screen reader, go to it. Outside the
+// page, so that React calls it once, when the heading appears.
+const takeFocus = (heading: HTMLElement | null) => heading?.focus();
+
 export default function JoinPage() {
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
@@ -144,7 +148,7 @@ export default function JoinPage() {
       <main style={{ paddingTop: "65px", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "120px 24px" }}>
         <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} style={{ textAlign: "center", maxWidth: "480px" }}>
           <div style={{ fontSize: "3rem", marginBottom: "20px" }}>⚓</div>
-          <h1 style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "2rem", color: "var(--fg)" }}>Welcome Aboard</h1>
+          <h1 ref={takeFocus} tabIndex={-1} style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "2rem", color: "var(--fg)" }}>Welcome Aboard</h1>
           <p style={{ color: "var(--muted)", marginTop: "16px", lineHeight: 1.8, fontFamily: "Courier New, monospace", fontSize: "0.8rem" }}>
             You're on the manifest — pending the captain's approval. Once cleared, your card will appear in the crew gallery.
           </p>
@@ -254,7 +258,7 @@ export default function JoinPage() {
                           {bioStatus === "transforming" ? "Translating…" : "✦ Wes Anderson–ify"}
                         </button>
                         {bioStatus === "error" && (
-                          <span style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", color: "var(--accent-text)" }}>{bioError}</span>
+                          <span role="alert" style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", color: "var(--accent-text)" }}>{bioError}</span>
                         )}
                       </motion.div>
                     )}
@@ -345,7 +349,7 @@ export default function JoinPage() {
                         )}
 
                         {uniformStatus === "error" && (
-                          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", color: "var(--accent-text)", marginBottom: "12px" }}>
+                          <div role="alert" style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", color: "var(--accent-text)", marginBottom: "12px" }}>
                             {uniformError}
                           </div>
                         )}
@@ -390,10 +394,15 @@ export default function JoinPage() {
               </div>
 
               {status === "error" && (
-                <div style={{ marginTop: "20px", padding: "12px 16px", border: "2px solid var(--accent)", color: "var(--accent-text)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>
+                <div role="alert" style={{ marginTop: "20px", padding: "12px 16px", border: "2px solid var(--accent)", color: "var(--accent-text)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>
                   {errorMsg}
                 </div>
               )}
+
+              {/* Always here, so that a finished photo or rewrite is announced. */}
+              <p role="status" className="visually-hidden">
+                {uniformStatus === "done" ? "Uniform generated" : bioStatus === "done" ? "Wes Anderson edition" : ""}
+              </p>
 
               <div style={{ marginTop: "32px" }}>
                 <button type="submit" disabled={status === "submitting"} style={{ width: "100%", padding: "14px", background: status === "submitting" ? "var(--muted)" : "#C0392B", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.7rem", letterSpacing: "0.25em", textTransform: "uppercase", cursor: status === "submitting" ? "not-allowed" : "pointer", transition: "background 0.2s" }}>

@@ -11,3 +11,16 @@ test("whatever has the keyboard's focus shows it", () => {
   assert.match(CSS, /(^|\n):focus-visible \{\s*outline: \d+px solid var\(--accent\);/);
   assert.deepEqual(FILES.filter((f) => /outline\s*:\s*["']?(none|0)\b/.test(read(f))), []);
 });
+
+test("what a form says back is announced", () => {
+  const said = (file, role, words) => assert.match(read(`views/${file}.tsx`), new RegExp(`role="${role}"[^\\n]*>\\s*${words}`), `${file}: ${words}`);
+  for (const file of ["Join", "Updates", "Bottle"]) said(file, "alert", "\\{errorMsg\\}");
+  said("Join", "alert", "\\{bioError\\}");
+  said("Join", "alert", "\\{uniformError\\}");
+  said("Admin", "alert", "\\{msg\\}");
+  said("Join", "status", '\\{uniformStatus === "done" \\?');
+  said("Bottle", "status", '\\{status === "success" \\?');
+  // A form that is replaced by its thank-you takes the keyboard to it.
+  for (const file of ["Join", "Updates"]) assert.match(read(`views/${file}.tsx`), /<h[12] ref=\{takeFocus\} tabIndex=\{-1\}/, file);
+  assert.match(CSS, /\.visually-hidden \{/);
+});

@@ -89,10 +89,15 @@ export default function BottlePage() {
                 </div>
 
                 {status === "error" && (
-                  <div style={{ padding: "10px 14px", border: "2px solid var(--accent)", color: "var(--accent-text)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>
+                  <div role="alert" style={{ padding: "10px 14px", border: "2px solid var(--accent)", color: "var(--accent-text)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>
                     {errorMsg}
                   </div>
                 )}
+
+                {/* Always here, so that what appears in it is announced. */}
+                <p role="status" className="visually-hidden">
+                  {status === "success" ? "Message cast into the deep. The captain will review it." : ""}
+                </p>
 
                 {status === "success" ? (
                   <div style={{ padding: "14px", border: "2px solid var(--seafoam)", color: "var(--seafoam-text)", fontFamily: "Courier New, monospace", fontSize: "0.7rem", letterSpacing: "0.1em", textAlign: "center" }}>

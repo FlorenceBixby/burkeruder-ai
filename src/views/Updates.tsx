@@ -20,6 +20,10 @@ const DISPATCHES = [
   { icon: "💌", label: "Messages in Bottles", desc: "Curated messages from the deep, worth surfacing." },
 ];
 
+// The thank-you takes the form's place: the keyboard, and a screen reader, go to it. Outside the
+// page, so that React calls it once, when the heading appears.
+const takeFocus = (heading: HTMLElement | null) => heading?.focus();
+
 export default function UpdatesPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -80,7 +84,7 @@ export default function UpdatesPage() {
             <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} style={{ marginTop: "48px", padding: "48px 40px", background: "var(--card-bg)", border: "2px solid var(--border)", textAlign: "center", position: "relative" }}>
               <div style={{ position: "absolute", inset: "6px", border: "1px solid var(--border)", pointerEvents: "none", opacity: 0.35 }} />
               <div style={{ fontSize: "2.5rem", marginBottom: "16px" }}>📬</div>
-              <h2 style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "1.6rem", color: "var(--fg)" }}>
+              <h2 ref={takeFocus} tabIndex={-1} style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "1.6rem", color: "var(--fg)" }}>
                 Check your inbox.
               </h2>
               <p style={{ color: "var(--muted)", marginTop: "12px", fontSize: "0.78rem", lineHeight: 1.8, fontFamily: "Courier New, monospace" }}>
@@ -107,7 +111,7 @@ export default function UpdatesPage() {
                   </div>
 
                   {status === "error" && (
-                    <div style={{ padding: "12px 16px", border: "2px solid var(--accent)", color: "var(--accent-text)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>
+                    <div role="alert" style={{ padding: "12px 16px", border: "2px solid var(--accent)", color: "var(--accent-text)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>
                       {errorMsg}
                     </div>
                   )}

@@ -246,7 +246,7 @@ export default function AdminPage() {
             style={INPUT}
             placeholder="••••••••"
           />
-          {msg && <div style={{ marginTop: "12px", color: "#C0392B", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>{msg}</div>}
+          {msg && <div role="alert" style={{ marginTop: "12px", color: "#C0392B", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>{msg}</div>}
           <button
             onClick={() => load("crew", token)}
             disabled={loading}

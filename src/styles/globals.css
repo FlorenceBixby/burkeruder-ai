@@ -280,6 +280,16 @@ body::before {
   outline-offset: 2px;
 }
 
+/* Read by screen readers, not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ── NAVBAR MOBILE ──────────────────────────── */
 /* desktop: show links, hide hamburger */
 .nav-links-desktop { display: flex !important; }
