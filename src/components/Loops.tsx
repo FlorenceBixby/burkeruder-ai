@@ -8,7 +8,11 @@ export function useInSight(ref: RefObject<Element | null>) {
     if (!element) return;
     let onScreen = true;
     const tell = () => setInSight(onScreen && !document.hidden);
-    const observer = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; tell(); });
+    const observer = new IntersectionObserver((entries) => {
+      // Fast scrolling can bring several reports at once; the last one is how things are now.
+      onScreen = entries.at(-1)!.isIntersecting;
+      tell();
+    });
     observer.observe(element);
     document.addEventListener("visibilitychange", tell);
     return () => {
