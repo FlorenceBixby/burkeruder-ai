@@ -28,7 +28,7 @@ async function fetchShelf(shelf: string): Promise<Book[] | null> {
       const dateRead = get("user_read_at") || get("user_date_added");
       const link = get("link");
 
-      const imgMatch = item.match(/src="([^"]+goodreads[^"]+)"/);
+      const imgMatch = item.match(/src="(https:\/\/i\.gr-assets\.com\/[^"]+)"/); // the one picture host in public/_headers
       const imageUrl = imgMatch ? imgMatch[1].replace(/\._S[XY]\d+_/, "._SX150_") : "";
 
       return { title, author, rating, dateRead, imageUrl, link };

@@ -1,6 +1,6 @@
 // Release steps for .github/workflows/ci.yml. Each command is one CI step:
 //
-//   node scripts/release.mjs built-check        the built pages in out/ carry DEPLOY_STAMP and their headings
+//   node scripts/release.mjs built-check        the built pages in out/ carry DEPLOY_STAMP, their headings and a fitting content policy
 //   node scripts/release.mjs site-live          print the id of the live deployment
 //   node scripts/release.mjs site-check         wait for the stamp in out/ to be live, then read the main pages
 //   node scripts/release.mjs site-put-back      return to PREVIOUS_ID if something newer is live
@@ -16,6 +16,7 @@
 
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { checkFolder } from "./content-policy.mjs";
 
 export const SITE = "https://burkeruder.ai";
 export const REUNION = "https://reunion.burkeruder.ai/";
@@ -241,9 +242,9 @@ const readBuilt = (path) => readFileSync(`out${path}index.html`, "utf8");
 
 const commands = {
   "built-check": async () => {
-    const problems = builtProblems(need("DEPLOY_STAMP"), readBuilt);
+    const problems = [...builtProblems(need("DEPLOY_STAMP"), readBuilt), ...checkFolder("out")];
     if (problems.length) throw new Error(problems.join("\n  "));
-    console.log("The built pages are stamped and have their headings.");
+    console.log("The built pages are stamped, have their headings and fit the content policy.");
   },
   "site-live": async () => console.log(await site.live(cloudflare())),
   "site-check": async () => report(siteChecks(builtStamp(need("GITHUB_SHA"), readBuilt))),
