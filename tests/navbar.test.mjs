@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 registerHooks({
   resolve(specifier, context, next) {
     if (specifier.startsWith("@/")) return next(new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href, context);
-    if (specifier === "./ThemeProvider") return next(new URL("../src/components/ThemeProvider.tsx", import.meta.url).href, context);
+    if (/^\.\/(ThemeProvider|CurtainReveal)$/.test(specifier)) return next(new URL(`../src/components/${specifier.slice(2)}.tsx`, import.meta.url).href, context);
     return next(specifier, context);
   },
 });

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "@/lib/motion";
 import { useTheme } from "./ThemeProvider";
+import { afterCurtain } from "./CurtainReveal";
 
 function ThemeToggle() {
   const { theme, toggle } = useTheme();
@@ -72,7 +73,7 @@ export default function Navbar({ pathname: current }: { pathname: string }) {
       <motion.nav
         initial={{ y: -60, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6, delay: 1.4, ease: "easeOut" }}
+        transition={afterCurtain({ duration: 0.6, delay: 1.4, ease: "easeOut" as const })}
         style={{
           position: "fixed",
           top: 0,

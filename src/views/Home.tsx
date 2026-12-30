@@ -5,6 +5,7 @@ import ChapterReveal from "@/components/ChapterReveal";
 import SocialLinks from "@/components/SocialLinks";
 import FloatingElements from "@/components/FloatingElements";
 import JaguarShark from "@/components/JaguarShark";
+import { afterCurtain } from "@/components/CurtainReveal";
 import WeatherDispatch from "@/components/WeatherDispatch";
 import Loops from "@/components/Loops";
 
@@ -49,7 +50,7 @@ export default function Home() {
             <motion.div
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.6, duration: 0.5 }}
+              transition={afterCurtain({ delay: 1.6, duration: 0.5 })}
             >
               <span className="chapter-label">Chapter One</span>
             </motion.div>
@@ -58,7 +59,7 @@ export default function Home() {
               className="chapter-title hero-title"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.8, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              transition={afterCurtain({ delay: 1.8, duration: 0.7, ease: [0.22, 1, 0.36, 1] as const })}
               style={{ marginTop: "20px", maxWidth: "560px" }}
             >
               The Curious Case of Burke Ruder
@@ -67,7 +68,7 @@ export default function Home() {
             <motion.p
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 2.1, duration: 0.6 }}
+              transition={afterCurtain({ delay: 2.1, duration: 0.6 })}
               style={{ marginTop: "16px", fontSize: "1rem", color: "var(--muted)", letterSpacing: "0.05em" }}
             >
               <Typewriter texts={roles} />
@@ -90,7 +91,7 @@ export default function Home() {
             className="hero-avatar-wrap"
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 2.3, duration: 0.6, type: "spring", stiffness: 200 }}
+            transition={afterCurtain({ delay: 2.3, duration: 0.6, type: "spring" as const, stiffness: 200 })}
             style={{ marginTop: "56px" }}
           >
             <Avatar />
