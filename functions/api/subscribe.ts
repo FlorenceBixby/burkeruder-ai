@@ -36,14 +36,16 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const existing = await env.DB.prepare(
-    "SELECT id, name, confirmed FROM subscribers WHERE email = ?"
-  ).bind(email).first<{ id: string; name: string; confirmed: number }>();
+    "SELECT id, name, confirmed, confirm_token FROM subscribers WHERE email = ?"
+  ).bind(email).first<{ id: string; name: string; confirmed: number; confirm_token: string | null }>();
 
   // Someone already subscribed gets the same mail and the same answer, so the answer is true and
   // doesn't say who is subscribed. Their name stays as they gave it.
   const addressee = existing?.confirmed ? existing.name : name;
 
-  const token = crypto.randomUUID();
+  // A link still waiting is sent again, so every mail that arrived keeps working, also when this one
+  // can't be sent. A used link was cleared (confirm.ts), so it gets a new one.
+  const token = existing?.confirm_token ?? crypto.randomUUID();
   const id = existing?.id ?? crypto.randomUUID().slice(0, 16);
 
   if (existing) {
@@ -94,7 +96,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   }).then((res) => res.ok, () => false);
 
   if (!sent) {
-    return Response.json({ error: "That didn't go through. Please try again tomorrow." }, { status: 503, headers: CORS });
+    return Response.json({ error: "That didn't go through. Check the address or try again later." }, { status: 503, headers: CORS });
   }
 
   return Response.json({ success: true, message: "Check your inbox to confirm your berth." }, { headers: CORS });

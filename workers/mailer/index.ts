@@ -105,12 +105,14 @@ export default {
       return new Response(JSON.stringify({ error: "Missing required fields" }), { status: 400 });
     }
 
-    // Without the send binding, mail is switched off (README.md).
-    if (!env.SEND_EMAIL) return answer(503, "Mail is switched off.");
-
     const address = payload.to.toLowerCase();
     // The captain's note about an application, as the site names it.
     const note = payload.kind === "crew-note" && address === CAPTAIN;
+    // Without the send binding, mail is switched off (README.md).
+    if (!env.SEND_EMAIL) {
+      if (note) console.error("A crew note was dropped: mail is switched off.");
+      return answer(503, "Mail is switched off.");
+    }
     const count = env.COUNT.get(env.COUNT.idFromName("all"));
     const day = await count.take(address, note);
     if (!day) {
@@ -130,12 +132,18 @@ export default {
       await env.SEND_EMAIL.send(new EmailMessage(from, payload.to, stream));
     } catch (error) {
       await count.giveBack(day, address, note);
-      console.error(note ? "A crew note was dropped: it could not be sent." : "A mail could not be sent.", error instanceof Error ? error.message : "");
+      console.error(`${note ? "A crew note was dropped: it could not be sent." : "A mail could not be sent."} ${errorCode(error)}`);
       return answer(502, "The mail could not be sent.");
     }
 
     return new Response(JSON.stringify({ success: true }), { status: 200 });
   },
 };
+
+// Cloudflare's code for what went wrong. Its text is left out: it could name an address.
+function errorCode(error: unknown): string {
+  const code = (error as { code?: unknown } | null | undefined)?.code;
+  return typeof code === "string" && /^[A-Z0-9_]{1,64}$/.test(code) ? code : "(no code)";
+}
 
 const answer = (status: number, error: string) => new Response(JSON.stringify({ error }), { status });

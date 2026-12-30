@@ -14,7 +14,7 @@ registerHooks({
 });
 const { default: mailer, MailCount } = await import("../workers/mailer/index.ts");
 
-function setup(t, { fails = () => false, off = false } = {}) {
+function setup(t, { fails = () => false, off = false, thrown } = {}) {
   t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 1, 12) });
   const logged = [];
   t.mock.method(console, "error", (line) => logged.push(String(line)));
@@ -22,7 +22,7 @@ function setup(t, { fails = () => false, off = false } = {}) {
   const count = new MailCount({ storage: { get: async (k) => structuredClone(kept.get(k)), put: async (k, v) => void kept.set(k, structuredClone(v)) } }, {});
   const sent = [];
   const send = async (m) => {
-    if (fails()) throw new Error("not delivered");
+    if (fails()) throw thrown !== undefined ? thrown : Object.assign(new Error("could not deliver to ned@example.test"), { code: "E_DELIVERY_FAILED" });
     sent.push({ to: m.to, raw: await new Response(m.raw).text() });
   };
   const env = { COUNT: { idFromName: (n) => n, get: () => count }, ...(off ? {} : { SEND_EMAIL: { send } }) };
@@ -71,15 +71,34 @@ test("a send that fails uses nothing up", async (t) => {
   const { mail, note, logged } = setup(t, { fails: () => failing });
   for (let i = 0; i < 25; i++) assert.equal(await note(), 502);
   for (let i = 0; i < 5; i++) assert.equal(await mail("ned@example.test"), 502);
-  assert.ok(logged.includes("A crew note was dropped: it could not be sent."), logged[0]);
+  assert.ok(logged.includes("A crew note was dropped: it could not be sent. E_DELIVERY_FAILED"), logged[0]);
   failing = false;
   for (let i = 0; i < 3; i++) assert.equal(await mail("ned@example.test"), 200);
   for (let i = 0; i < 20; i++) assert.equal(await note(), 200);
 });
 
-test("switched off, it says so and counts nothing", async (t) => {
-  const { mail, kept } = setup(t, { off: true });
+test("only the error's code is logged, never its text", async (t) => {
+  const { mail, note, logged } = setup(t, { fails: () => true });
+  await mail("ned@example.test");
+  await note();
+  assert.deepEqual(logged, ["A mail could not be sent. E_DELIVERY_FAILED", "A crew note was dropped: it could not be sent. E_DELIVERY_FAILED"]);
+});
+
+test("a code that isn't a plain code is not logged either", async (t) => {
+  for (const thrown of [{ code: "no such ned@example.test" }, {}, null, "ned@example.test"]) {
+    const { mail, logged } = setup(t, { fails: () => true, thrown });
+    assert.equal(await mail("ned@example.test"), 502);
+    assert.deepEqual(logged, ["A mail could not be sent. (no code)"]);
+    t.mock.reset();
+  }
+});
+
+test("switched off, it says so, counts nothing and notes a lost crew note", async (t) => {
+  const { mail, note, kept, logged } = setup(t, { off: true });
   assert.equal(await mail("ned@example.test"), 503);
+  assert.deepEqual(logged, []);
+  assert.equal(await note(), 503);
+  assert.deepEqual(logged, ["A crew note was dropped: mail is switched off."]);
   assert.equal(kept.size, 0);
 });
 
