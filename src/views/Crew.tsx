@@ -197,7 +197,7 @@ function CrewCard({ member, index }: { member: CrewMember; index: number }) {
                   }}
                   onMouseEnter={(e) => {
                     (e.currentTarget as HTMLElement).style.borderColor = "var(--seafoam)";
-                    (e.currentTarget as HTMLElement).style.color = "var(--seafoam-text)";
+                    (e.currentTarget as HTMLElement).style.color = "var(--seafoam)";
                   }}
                   onMouseLeave={(e) => {
                     (e.currentTarget as HTMLElement).style.borderColor = "var(--border)";

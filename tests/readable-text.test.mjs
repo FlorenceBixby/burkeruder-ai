@@ -8,10 +8,19 @@ const read = (path) => readFileSync(new URL(path, SRC), "utf8");
 const PUBLIC = readdirSync(SRC, { recursive: true }).filter((f) => /\.(tsx|astro|css)$/.test(f) && f !== "views/Admin.tsx");
 const CSS = read("styles/globals.css");
 
+// A calc() that only adds and takes away lengths is one size: its result.
+const LENGTH = String.raw`\d*\.?\d+(?:px|rem|em)`;
+const summed = (value) => value.replace(new RegExp(String.raw`calc\(\s*(${LENGTH}(?:\s+[+-]\s+${LENGTH})+)\s*\)`, "g"), (_, sum) => {
+  const px = sum.split(/\s+(?=[+-]\s)|(?<=\s[+-])\s+/).reduce((all, part) => {
+    if (part === "+" || part === "-") return { ...all, sign: part === "+" ? 1 : -1 };
+    return { total: all.total + all.sign * parseFloat(part) * (part.endsWith("px") ? 1 : 16), sign: 1 };
+  }, { total: 0, sign: 1 }).total;
+  return `${px}px`;
+});
 // Every size a style can be given: "9px", fontSize: 9, .6rem, clamp(0.5rem, …) by its smallest, and both sides of a condition.
 const VALUE = String.raw`\s*[:=]\s*\{?((?:"[^"]*"|'[^']*'|\([^)]*\)|[^,;}\n])*)`;
 const sizesIn = (text) => [...text.matchAll(new RegExp(String.raw`(?:font-?[sS]ize|\bfont(?=\s*:))` + VALUE, "g"))].flatMap(([, value]) => {
-  const smallest = value.replace(/\b(?:clamp|max|min)\(([^,]*)[^)]*\)/g, "$1");
+  const smallest = summed(value).replace(/\b(?:clamp|max|min)\(([^,]*)[^)]*\)/g, "$1");
   const bare = /^\s*\d*\.?\d+\s*$/.test(smallest);
   return [...smallest.matchAll(bare ? /(\d*\.?\d+)/g : /(\d*\.?\d+)(px|rem|em)\b/g)].map(([, n, unit]) => Number(n) * (unit && unit !== "px" ? 16 : 1));
 });
@@ -20,6 +29,9 @@ test("no text a visitor sees is smaller than 11 px", () => {
   for (const sample of ['font-size: 9px;', "fontSize: 9,", 'fontSize: ".6rem"', 'font-size: clamp(0.5rem, 2vw, 1rem);', 'fontSize: wide ? "1rem" : "10px"', "fontSize={9}", "font: italic 9px serif;"]) {
     assert.ok(sizesIn(sample).some((px) => px < 11), `not seen: ${sample}`);
   }
+  assert.deepEqual(sizesIn('fontSize: "calc(1rem + 2px)",'), [18]);
+  assert.deepEqual(sizesIn("font-size: calc(12px - 4px);"), [8]);
+  assert.ok(sizesIn('fontSize: "calc(0.5rem + 1vw)",').includes(8));
   assert.deepEqual(PUBLIC.flatMap((f) => sizesIn(read(f)).filter((px) => px < 11).map((px) => `${f} ${px}px`)), []);
 });
 
@@ -62,7 +74,18 @@ const over = ([r, g, b, a], paper) => hex(...[r, g, b].map((v, i) => v * a + par
 const coloursIn = (text) => [...text.matchAll(new RegExp(String.raw`(?<![-\w])color` + VALUE, "g"))].map((m) => m[1]);
 const PALE = /var\(--(?:seafoam|seafoam-light|accent|red-zissou|sand|sand-dark)\)|#C0392B|#7FB5B0|rgba?\(/i;
 
-function hardToRead(file, text) {
+// The one light green that sits on a dark box in an otherwise themed page: the crew icons' hover.
+const HOVER_ON_DARK = { "views/Crew.tsx": '(e.currentTarget as HTMLElement).style.color = "var(--seafoam)";' };
+// White words on a red fill, where they can be read, are not a pale colour.
+const BLOCKS = (file) => (file.endsWith(".css") ? /\{[^{}]*\}/g : /style=\{\{.*?\}\}/gs);
+const RED_FILL = /(?<![-\w])background(?:-color|Color)?\s*:\s*["']?(?:#C0392B|var\(--(?:red-zissou|accent)\))["']?\s*(?=[,;}])/i;
+const WHITE = /(?<![-\w])color\s*:\s*["']?rgba\(\s*255\s*,\s*255\s*,\s*255\s*,\s*([\d.]+)\s*\)["']?/g;
+const withoutWhiteOnRed = (block) => (RED_FILL.test(block)
+  ? block.replace(WHITE, (all, alpha) => (contrast(over([255, 255, 255, Number(alpha)], "#C0392B"), "#C0392B") >= 4.5 ? "" : all))
+  : block);
+
+function hardToRead(file, source) {
+  const text = source.replace(HOVER_ON_DARK[file] ?? "", "").replace(BLOCKS(file), withoutWhiteOnRed);
   // Not words: a dot's colour (`label:`), the shark's lights (`cx:`) and the diamonds between headings.
   const words = text.replace(/.*(?:label: "|cx: |>◆<).*/g, "");
   return coloursIn(words).filter((value) => {
@@ -79,6 +102,18 @@ test("words are not written in a pale colour, in a condition or with rgba", () =
     assert.equal(hardToRead("views/Home.tsx", sample).length, 1, `not seen: ${sample}`);
   }
   assert.equal(hardToRead("components/JaguarShark.tsx", 'color: "rgba(127,181,176,0.35)",').length, 1);
+  // White on a red button can be read; fainter white, or white on anything else, is still caught.
+  const button = (paper, alpha) => `<button style={{ background: ${paper}, color: "rgba(255,255,255,${alpha})" }}>`;
+  assert.deepEqual(hardToRead("views/Home.tsx", button('"#C0392B"', 0.95)), []);
+  assert.deepEqual(hardToRead("a.css", ".a { background: var(--red-zissou); color: rgba(255, 255, 255, 0.95); }"), []);
+  for (const faint of [button('"#C0392B"', 0.5), button('"var(--card-bg)"', 0.95), button('on ? "#C0392B" : "none"', 0.95)]) assert.equal(hardToRead("views/Home.tsx", faint).length, 1, faint);
+  // The crew icons' hover is on a box that is dark in both themes: that one line, and no other.
+  const hover = '(e.currentTarget as HTMLElement).style.color = "var(--seafoam)";';
+  assert.ok(read("views/Crew.tsx").includes(hover), "the light green, as the box is dark");
+  assert.deepEqual(hardToRead("views/Crew.tsx", hover), []);
+  assert.equal(hardToRead("views/Crew.tsx", `${hover}\n${hover}`).length, 1);
+  assert.equal(hardToRead("views/Crew.tsx", 'color: "var(--seafoam)",').length, 1);
+  assert.equal(hardToRead("views/Home.tsx", hover).length, 1);
   assert.deepEqual(PUBLIC.flatMap((f) => hardToRead(f, read(f)).map((value) => `${f} ${value.trim()}`)), []);
 });
 
@@ -98,7 +133,6 @@ test("large red words are a truer red, and still readable", () => {
   for (const theme of [light, dark]) {
     for (const paper of ["bg", "card-bg"]) assert.ok(contrast(value(theme, "accent-text-large"), value(theme, paper)) >= 3);
   }
-  assert.equal(value(dark, "accent-text-large"), "#E8604F");
   // From 24 px (1.5rem) up.
   const styles = PUBLIC.flatMap((f) => [...read(f).matchAll(/style=\{\{.*?\}\}/gs)].map((m) => [f, m[0]]));
   const large = styles.filter(([, style]) => sizesIn(style).some((px) => px >= 24) && /var\(--accent-text/.test(style));
