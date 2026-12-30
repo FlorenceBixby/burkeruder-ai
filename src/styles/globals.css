@@ -387,6 +387,19 @@ summary,
   }
 }
 
+/* The hero's text starts below the banner, which ends 101 px down. Equal spacers above and below
+   leave it centred wherever there is room. */
+@media (max-width: 899px) {
+  .hero-section::before,
+  .hero-section::after {
+    content: "";
+    flex: 1 1 0;
+  }
+  .hero-section::before {
+    min-height: 32px;
+  }
+}
+
 /* ── DESKTOP LAYOUT ─────────────────────────── */
 @media (min-width: 900px) {
   /* Hero: reduce full-viewport height, use natural content height */

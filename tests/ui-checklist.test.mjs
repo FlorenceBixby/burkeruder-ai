@@ -63,3 +63,9 @@ test("the quiz, the shark, the crew's links and the photo arrows", () => {
   assert.match(read("views/Crew.tsx"), /aria-label=\{`\$\{s\.label\}: \$\{s\.typed\}`\}/);
   assert.match(CSS, /\.photo-viewer \.photo-step \{[^}]*bottom:/);
 });
+
+test("on a narrow screen the home page's text starts below the banner", () => {
+  // The banner ends 101 px down the hero, whose padding is 80 px: 32 px more clears it. Equal
+  // spacers above and below leave the text centred wherever there is room.
+  assert.match(CSS, /@media \(max-width: 899px\) \{\s*\.hero-section::before,\s*\.hero-section::after \{\s*content: "";\s*flex: 1 1 0;\s*\}\s*\.hero-section::before \{\s*min-height: 32px;/);
+});
