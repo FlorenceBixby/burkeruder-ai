@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { renderActionPage, renderConfirmPage } from "../functions/_shared/action-page.ts";
 import { agents, repoLink } from "../src/lib/agents.ts";
 import { getReadBooks } from "../src/lib/books.ts";
-import { allows, contentPolicy, fillPolicy, pageHeaders, parsePolicy, policyProblems } from "../scripts/content-policy.mjs";
+import { allows, contentPolicy, fillPolicy, inlineCountProblems, pageHeaders, parsePolicy, policyProblems } from "../scripts/content-policy.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const headersFile = read("public/_headers");
@@ -76,6 +76,24 @@ test("the build's hashes cover the pages, and what the policy would stop is name
   assert.match(problems(page, "/*\n  X-Frame-Options: DENY\n")[0], /no policy/);
   // Named report-only it is still kept complete, so it can be switched either way.
   assert.deepEqual(problems(page, built.replace("Policy: default", "Policy-Report-Only: default")), []);
+});
+
+test("a new inline script or style is noticed, and the message says where to allow it", () => {
+  const pages = (scripts, styles) => ({
+    "index.html": Array.from({ length: scripts }, (_, i) => `<script>go(${i})</script>`).join("") + "<script src='/a.js'></script>",
+    "other.html": "<script>go(0)</script>" + Array.from({ length: styles }, (_, i) => `<style>a${i}{}</style>`).join(""),
+    "a.css": "a{}",
+  });
+  assert.deepEqual(inlineCountProblems(pages(3, 2)), [], "the same one on two pages counts once");
+  for (const [scripts, styles, expected] of [
+    [4, 2, /4 different inline scripts, not 3.*INLINE_COUNTS in scripts\/content-policy\.mjs.*"go\(3\)"/s],
+    [2, 2, /2 different inline scripts, not 3/],
+    [3, 3, /3 different inline styles, not 2.*"a2\{\}"/s],
+  ]) {
+    const problems = inlineCountProblems(pages(scripts, styles));
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], expected);
+  }
 });
 
 test("pages the API makes are locked down the same way", async () => {

@@ -3,6 +3,7 @@
 //   node scripts/release.mjs built-check        the built pages in out/ carry DEPLOY_STAMP, their headings and a fitting content policy
 //   node scripts/release.mjs site-live          print the id of the live deployment
 //   node scripts/release.mjs site-check         wait for the stamp in out/ to be live, then read the main pages
+//                                               and check them against the content policy they came with
 //   node scripts/release.mjs site-put-back      return to PREVIOUS_ID if something newer is live
 //   node scripts/release.mjs reunion-needed     print "needed=true" unless the live reunion page is from commit PAGE_SHA
 //   node scripts/release.mjs reunion-live       print the live version id of the reunion Worker
@@ -16,7 +17,7 @@
 
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { checkFolder } from "./content-policy.mjs";
+import { checkFolder, livePageProblems } from "./content-policy.mjs";
 
 export const SITE = "https://burkeruder.ai";
 export const REUNION = "https://reunion.burkeruder.ai/";
@@ -103,9 +104,13 @@ export function builtStamp(commit, read) {
 
 export function siteChecks(stamp, io = outside) {
   const page = async (path, words) => {
-    const res = await io.fetch(SITE + path);
+    // Asked for as a page, the way a browser does: Cloudflare adds its analytics script only then.
+    const res = await io.fetch(SITE + path, { headers: { Accept: "text/html" } });
     if (res.status !== 200) throw new Error(`answered ${res.status}`);
-    checkPage(await res.text(), stamp, words);
+    const html = await res.text();
+    checkPage(html, stamp, words);
+    const problems = livePageProblems(res.headers, html);
+    if (problems.length) throw new Error(problems.join("; "));
   };
   return [
     ...PAGES.map(([path, words]) => [path, () => page(path, words)]),

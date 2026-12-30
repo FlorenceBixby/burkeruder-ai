@@ -7,6 +7,7 @@ import { join } from "node:path";
 import {
   PAGES, REUNION, SITE, builtProblems, builtStamp, cloudflare, putBack, reunion, reunionChecks, reunionNeeded, site, siteChecks, untilGood,
 } from "../scripts/release.mjs";
+import { fillPolicy, pageHeaders } from "../scripts/content-policy.mjs";
 
 const COMMIT = "a".repeat(40), OTHER = "b".repeat(40);
 const NEW = `${COMMIT}.200.1`, OLD = `${OTHER}.100.1`;
@@ -15,7 +16,13 @@ const quiet = async (fn) => {
   console.log = () => {};
   try { return await fn(); } finally { console.log = log; }
 };
-const html = (sha, words) => `<html><head><meta name="x-deploy-sha" content="${sha}"></head><h1 class="x">The <em>${words}</em>\n page</h1></html>`;
+// A page as Cloudflare sends it: with the hashes of its own inline scripts and styles, and
+// the scripts Cloudflare adds, which have an address.
+const POLICY = fillPolicy(readFileSync(new URL("../public/_headers", import.meta.url), "utf8"), { "a.html": "<script>theme()</script><style>a{}</style>" });
+const POLICY_HEADER = pageHeaders(POLICY).filter(([name]) => name === "Content-Security-Policy").map(([, value]) => value).join(", ");
+const sent = (body, policy = { "Content-Security-Policy": POLICY_HEADER }) => new Response(body, { headers: policy });
+const ADDED = '<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v1" integrity="sha512-x" data-cf-beacon=\'{"token":"x"}\'></script>';
+const html = (sha, words) => `<html><head><meta name="x-deploy-sha" content="${sha}"><script>theme()</script><style>a{}</style></head><h1 class="x">The <em>${words}</em>\n page</h1>${ADDED}</html>`;
 
 // A pretend site. `answer(url, n)` may return a Response for the nth request; the clock only moves when asked to wait.
 function world(answer = () => undefined) {
@@ -28,7 +35,7 @@ function world(answer = () => undefined) {
       if (given) return given;
       if (url === `${SITE}/api/count`) return Response.json({ count: 4 });
       const page = PAGES.find(([path]) => SITE + path === url);
-      return page ? new Response(html(NEW, page[1])) : new Response("?", { status: 404 });
+      return page ? sent(html(NEW, page[1])) : new Response("?", { status: 404 });
     },
   };
 }
@@ -63,6 +70,39 @@ test("one broken page, a wrong heading, a bad count or a dropped connection fail
     assert.equal(problems.length, 1);
     assert.match(problems[0], expected);
   }
+});
+
+test("a live page holding something its policy stops fails the release, with the page and the reason", async () => {
+  const crew = (make) => world((url) => (url === `${SITE}/crew/` ? make() : undefined));
+  const page = html(NEW, "Team Zissou");
+  for (const [make, expected] of [
+    [() => sent(page.replace("theme()", "theme(1)")), /^\/crew\/: .*no hash for the inline script "theme\(1\)"/],
+    [() => sent(page + "<script>added()</script>"), /^\/crew\/: .*inline script "added\(\)"/],
+    [() => sent(page.replace("a{}", "b{}")), /^\/crew\/: .*inline style "b\{\}"/],
+    [() => sent(page + '<script src="https://cdn.example/x.js"></script>'), /^\/crew\/: .*cdn\.example/],
+    [() => sent(page, {}), /^\/crew\/: came without the content policy/],
+    [() => sent(page, { "Content-Security-Policy": "base-uri 'self'" }), /^\/crew\/: came without the content policy/],
+  ]) {
+    const problems = await check(crew(make));
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], expected);
+  }
+});
+
+test("a policy that only reports, an old page or one wrong answer doesn't fail a good release", async () => {
+  const report = { "Content-Security-Policy": "base-uri 'self'", "Content-Security-Policy-Report-Only": "default-src 'self'; script-src 'self'" };
+  assert.deepEqual(await check(world((url) => { const page = PAGES.find(([path]) => SITE + path === url); return page && sent(html(NEW, page[1]), report); })), []);
+  // The previous version is waited for, whatever its policy says.
+  const io = world((url, _n, clock) => (clock < 200_000 && url.endsWith("/") ? sent(html(OLD, "x"), {}) : undefined));
+  assert.deepEqual(await check(io), []);
+  const once = world((url, _n, clock) => (clock === 0 && url === `${SITE}/crew/` ? sent(html(NEW, "Team Zissou"), {}) : undefined));
+  assert.deepEqual(await check(once), []);
+});
+
+test("the live pages are asked for the way a browser does, so what Cloudflare adds is seen", async () => {
+  const asked = [];
+  await check(world((url, _n, _clock, init) => { if (url.endsWith("/")) asked.push(init?.headers?.Accept); }));
+  assert.deepEqual(asked, PAGES.map(() => "text/html"));
 });
 
 test("a page that needs a few seconds is given them", async () => {
