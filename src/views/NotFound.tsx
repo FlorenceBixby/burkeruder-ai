@@ -5,7 +5,7 @@ export default function NotFound() {
     <main style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "100px 24px 60px" }}>
       <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} style={{ maxWidth: "560px", width: "100%", textAlign: "center" }}>
 
-        <span style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.3em", textTransform: "uppercase", color: "#C0392B", borderTop: "2px solid #C0392B", borderBottom: "2px solid #C0392B", padding: "4px 14px", display: "inline-block" }}>
+        <span style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", fontWeight: 700, letterSpacing: "0.3em", textTransform: "uppercase", color: "var(--accent-text)", borderTop: "2px solid #C0392B", borderBottom: "2px solid #C0392B", padding: "4px 14px", display: "inline-block" }}>
           Expedition Record
         </span>
 
@@ -16,7 +16,7 @@ export default function NotFound() {
         <div style={{ position: "relative", margin: "40px auto", padding: "36px 40px", background: "var(--card-bg)", border: "2px solid var(--border)", maxWidth: "480px" }}>
           <div style={{ position: "absolute", inset: "6px", border: "1px solid var(--border)", pointerEvents: "none", opacity: 0.35 }} />
 
-          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.58rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "20px" }}>
+          <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "20px" }}>
             Ship's Log — Entry 404
           </div>
 
@@ -32,18 +32,18 @@ export default function NotFound() {
               { label: "Attitude", val: "Optimistic" },
             ].map((r) => (
               <div key={r.label} style={{ background: "var(--card-bg)", padding: "10px 14px" }}>
-                <div style={{ fontSize: "0.55rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--muted)", fontFamily: "Courier New, monospace" }}>{r.label}</div>
-                <div style={{ fontSize: "0.8rem", fontFamily: "Georgia, serif", fontStyle: "italic", color: "var(--accent)", marginTop: "2px" }}>{r.val}</div>
+                <div style={{ fontSize: "0.6875rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--muted)", fontFamily: "Courier New, monospace" }}>{r.label}</div>
+                <div style={{ fontSize: "0.8rem", fontFamily: "Georgia, serif", fontStyle: "italic", color: "var(--accent-text)", marginTop: "2px" }}>{r.val}</div>
               </div>
             ))}
           </div>
         </div>
 
         <div style={{ display: "flex", gap: "16px", justifyContent: "center", flexWrap: "wrap" }}>
-          <a href="/" style={{ padding: "11px 28px", background: "#C0392B", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase", textDecoration: "none" }}>
+          <a href="/" style={{ padding: "11px 28px", background: "#C0392B", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", textDecoration: "none" }}>
             → Return to the Bridge
           </a>
-          <a href="/crew/" style={{ padding: "11px 28px", border: "2px solid var(--border)", color: "var(--fg)", fontFamily: "Courier New, monospace", fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase", textDecoration: "none" }}>
+          <a href="/crew/" style={{ padding: "11px 28px", border: "2px solid var(--border)", color: "var(--fg)", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", textDecoration: "none" }}>
             → Check the Manifest
           </a>
         </div>

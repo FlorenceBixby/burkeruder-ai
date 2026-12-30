@@ -27,7 +27,7 @@ export default function ProjectCard({ project, index }: { project: Project; inde
         right: 0,
         background: "var(--ocean-deep)",
         color: "var(--ivory)",
-        fontSize: "0.6rem",
+        fontSize: "0.6875rem",
         letterSpacing: "0.15em",
         padding: "4px 10px",
         textTransform: "uppercase",
@@ -38,10 +38,10 @@ export default function ProjectCard({ project, index }: { project: Project; inde
       {/* Status dot */}
       <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "12px", marginTop: "8px" }}>
         <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: status.color, display: "inline-block" }} />
-        <span style={{ fontSize: "0.65rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
+        <span style={{ fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)" }}>
           {status.label}
         </span>
-        <span style={{ marginLeft: "auto", fontSize: "0.65rem", color: "var(--muted)" }}>{project.year}</span>
+        <span style={{ marginLeft: "auto", fontSize: "0.6875rem", color: "var(--muted)" }}>{project.year}</span>
       </div>
 
       <h3 style={{
@@ -63,12 +63,12 @@ export default function ProjectCard({ project, index }: { project: Project; inde
       <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
         {project.tags.map((tag) => (
           <span key={tag} style={{
-            fontSize: "0.65rem",
+            fontSize: "0.6875rem",
             letterSpacing: "0.1em",
             textTransform: "uppercase",
             padding: "3px 8px",
             border: "1px solid var(--seafoam)",
-            color: "var(--seafoam)",
+            color: "var(--seafoam-text)",
           }}>
             {tag}
           </span>

@@ -98,7 +98,7 @@ export default function Navbar({ pathname: current }: { pathname: string }) {
                 fontSize: "0.72rem",
                 letterSpacing: "0.18em",
                 textTransform: "uppercase",
-                color: trim(href) === pathname ? "var(--accent)" : "var(--fg)",
+                color: trim(href) === pathname ? "var(--accent-text)" : "var(--fg)",
                 borderBottom: trim(href) === pathname ? "2px solid var(--accent)" : "2px solid transparent",
                 paddingBottom: "2px",
                 transition: "color 0.2s, border-color 0.2s",
@@ -175,7 +175,7 @@ export default function Navbar({ pathname: current }: { pathname: string }) {
                   fontSize: "0.72rem",
                   letterSpacing: "0.2em",
                   textTransform: "uppercase",
-                  color: trim(href) === pathname ? "var(--accent)" : "var(--fg)",
+                  color: trim(href) === pathname ? "var(--accent-text)" : "var(--fg)",
                   fontWeight: trim(href) === pathname ? "700" : "400",
                   background: trim(href) === pathname ? "var(--card-bg)" : "transparent",
                 }}>

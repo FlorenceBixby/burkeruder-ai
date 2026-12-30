@@ -74,7 +74,7 @@ export default function Avatar() {
         border: "1px solid var(--border)",
         padding: "4px 18px",
         whiteSpace: "nowrap",
-        fontSize: "0.62rem",
+        fontSize: "0.6875rem",
         letterSpacing: "0.18em",
         textTransform: "uppercase",
         color: "var(--muted)",
