@@ -53,7 +53,7 @@ export const agents: Agent[] = [
       "Triages a personal inbox every morning, archiving the noise and drafting a reply only when a real human is actually waiting on one.",
     cadence: "Daily · 7am CT",
     trigger: "scheduled",
-    source: { kind: "github-actions", repo: "FlorenceBixby/burke-portfolio", workflow: "personal-mailbox-manager.yml", private: true },
+    source: { kind: "github-actions", repo: "burkeruder/burke-portfolio", workflow: "personal-mailbox-manager.yml", private: true },
     reportsTo: "Chief of Staff",
   },
   {
@@ -64,7 +64,7 @@ export const agents: Agent[] = [
       "Scans incoming email for dates buried in the fine print and quietly adds them to a shared calendar before anyone forgets.",
     cadence: "Daily · 7am CT",
     trigger: "scheduled",
-    source: { kind: "github-actions", repo: "FlorenceBixby/burke-portfolio", workflow: "personal-mailbox-manager.yml", private: true },
+    source: { kind: "github-actions", repo: "burkeruder/burke-portfolio", workflow: "personal-mailbox-manager.yml", private: true },
   },
   {
     id: "site-keeper",
@@ -74,7 +74,7 @@ export const agents: Agent[] = [
       "Rebuilds and redeploys this very site on a standing schedule, so it never drifts too far out of date.",
     cadence: "Monthly · 1st, 6am UTC",
     trigger: "scheduled",
-    source: { kind: "github-actions", repo: "FlorenceBixby/burkeruder-ai", workflow: "monthly-rebuild.yml" },
+    source: { kind: "github-actions", repo: "burkeruder/burkeruder-ai", workflow: "monthly-rebuild.yml" },
   },
   {
     id: "morning-digest",
@@ -93,7 +93,7 @@ export const agents: Agent[] = [
       "Reads the morning's readiness signal, checks the week's training budget against what's already logged, and charts the day's session onto the calendar before the crew is even awake.",
     cadence: "Daily · ~9:30am CT",
     trigger: "scheduled",
-    source: { kind: "github-actions", repo: "FlorenceBixby/burke-portfolio", workflow: "training-calendar-sync.yml", private: true },
+    source: { kind: "github-actions", repo: "burkeruder/burke-portfolio", workflow: "training-calendar-sync.yml", private: true },
   },
   {
     id: "newsletter-desk",

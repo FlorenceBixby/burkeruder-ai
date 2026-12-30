@@ -125,7 +125,7 @@ test("pages the API makes are locked down the same way", async () => {
 
 test("agent cards link only to repositories a visitor can open", () => {
   const linked = agents.map(repoLink).filter(Boolean);
-  assert.deepEqual([...new Set(linked)], ["https://github.com/FlorenceBixby/burkeruder-ai"]);
+  assert.deepEqual([...new Set(linked)], ["https://github.com/burkeruder/burkeruder-ai"]);
 });
 
 test("a book list that can't be loaded is told apart from an empty one", async (t) => {
