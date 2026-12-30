@@ -225,7 +225,7 @@ export default function AdminPage() {
   };
   const INPUT: React.CSSProperties = {
     width: "100%", padding: "9px 12px", fontFamily: "Courier New, monospace", fontSize: "0.85rem",
-    background: "#111", border: "2px solid #333", color: "#F5F0E8", outline: "none", boxSizing: "border-box",
+    background: "#111", border: "2px solid #333", color: "#F5F0E8", boxSizing: "border-box",
   };
 
   if (!authed) {

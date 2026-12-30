@@ -10,7 +10,6 @@ const INPUT: React.CSSProperties = {
   background: "var(--card-bg)",
   border: "2px solid var(--border)",
   color: "var(--fg)",
-  outline: "none",
   boxSizing: "border-box",
 };
 

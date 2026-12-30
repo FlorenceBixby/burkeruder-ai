@@ -72,7 +72,7 @@ export default function BottlePage() {
                     onChange={(e) => setMessage(e.target.value)}
                     maxLength={500}
                     placeholder="Write something worth finding…"
-                    style={{ width: "100%", padding: "12px 14px", fontFamily: "Courier New, monospace", fontSize: "0.85rem", background: "var(--bg)", border: "2px solid var(--border)", color: "var(--fg)", outline: "none", resize: "vertical", lineHeight: 1.7, boxSizing: "border-box" }}
+                    style={{ width: "100%", padding: "12px 14px", fontFamily: "Courier New, monospace", fontSize: "0.85rem", background: "var(--bg)", border: "2px solid var(--border)", color: "var(--fg)", resize: "vertical", lineHeight: 1.7, boxSizing: "border-box" }}
                   />
                 </div>
                 <div>
@@ -84,7 +84,7 @@ export default function BottlePage() {
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
                     placeholder="Anonymous, or your name"
-                    style={{ width: "100%", padding: "10px 14px", fontFamily: "Courier New, monospace", fontSize: "0.85rem", background: "var(--bg)", border: "2px solid var(--border)", color: "var(--fg)", outline: "none", boxSizing: "border-box" }}
+                    style={{ width: "100%", padding: "10px 14px", fontFamily: "Courier New, monospace", fontSize: "0.85rem", background: "var(--bg)", border: "2px solid var(--border)", color: "var(--fg)", boxSizing: "border-box" }}
                   />
                 </div>
 
