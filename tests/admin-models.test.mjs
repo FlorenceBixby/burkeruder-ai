@@ -39,7 +39,7 @@ test("the model line is red only when the model didn't answer or gave an error",
   const line = async (note) => {
     const page = await signIn(t, () => Response.json([{ tool: "bio", good: null, unclear: null, failed: null, ...note }]));
     const found = nodes(page).find((n) => n.type === "div" && n.key === "bio");
-    return { text: words(found), red: found.props.style.color === "#C0392B" };
+    return { text: words(found), red: found.props.style.color === "var(--accent-text, #C0392B)" };
   };
   const time = (ms) => new Date(ms).toLocaleString();
 
@@ -79,6 +79,7 @@ test("notes that fail late don't hide the notes of a newer request", async (t) =
   const slow = held();
   let asked = 0;
   const page = open(t, (section) => {
+    if (section === "spend") return Response.json([]);
     if (section !== "models") return Response.json(CREW);
     return ++asked === 1 ? slow.reply : Response.json([GOOD]);
   });

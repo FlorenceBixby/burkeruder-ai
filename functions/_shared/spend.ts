@@ -95,7 +95,7 @@ export interface SpendAlert {
   level: "warn" | "full";
 }
 
-// Which counters are at or above 80% of their cap right now (pure; used by the digest).
+// Which counters are at or above 80% of their cap right now (pure).
 export function evaluateSpend(rows: UsageRow[], env: object = {}, now: Date = new Date()): SpendAlert[] {
   const out: SpendAlert[] = [];
   for (const service of Object.keys(DEFAULT_CAPS) as Service[]) {
@@ -110,4 +110,26 @@ export function evaluateSpend(rows: UsageRow[], env: object = {}, now: Date = ne
     }
   }
   return out;
+}
+
+// For the console: each service's calls today and this month, against its caps.
+export async function spendToday(db: D1Database, env: object = {}, now: Date = new Date()) {
+  const day = dayKey(now);
+  const month = monthKey(now);
+  const { results } = await db.prepare("SELECT service, period, count FROM spend_counters WHERE period IN (?, ?)").bind(day, month).all<UsageRow>();
+  const alerts = evaluateSpend(results, env, now);
+  return (Object.keys(DEFAULT_CAPS) as Service[]).map((service) => {
+    const used = (period: string) => results.find((r) => r.service === service && r.period === period)?.count ?? 0;
+    const level = (window: SpendAlert["window"]) => alerts.find((a) => a.service === service && a.window === window)?.level ?? null;
+    const cap = capsFor(service, env);
+    return {
+      service,
+      day: used(day),
+      dayCap: cap.daily,
+      dayLevel: level("day"),
+      month: used(month),
+      monthCap: cap.monthly,
+      monthLevel: level("month"),
+    };
+  });
 }
