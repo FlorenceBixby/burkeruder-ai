@@ -14,8 +14,14 @@ The commands need a signed-in `npx wrangler` (`npx wrangler login`).
 
 ```bash
 npx wrangler d1 time-travel info burkeruder-crew
-# Rewinds the LIVE database. It prints a bookmark that undoes the rewind: keep it.
-npx wrangler d1 time-travel restore burkeruder-crew --timestamp=2027-01-10T14:00:00Z
+```
+
+The next command rewinds the LIVE database. It prints a bookmark that undoes the rewind: keep it.
+
+**Stop: put the moment to go back to (UTC) in place of `YYYY-MM-DDTHH:MM:SSZ` before you run it.**
+
+```bash
+npx wrangler d1 time-travel restore burkeruder-crew --timestamp=YYYY-MM-DDTHH:MM:SSZ
 ```
 
 ## 2. The nightly copy
