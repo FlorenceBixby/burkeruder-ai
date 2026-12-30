@@ -12,6 +12,8 @@ export interface Agent {
   cadence: string;
   trigger: AgentTrigger;
   source?: AgentSource;
+  /** Not running: the card says so instead of showing an old run. */
+  offDuty?: "paused" | "retired";
   /** Who this agent reports to. The Chief of Staff reports to Burke. */
   reportsTo?: string;
   /** Marks the supervisor card — rendered first, with its reports listed under it. */
@@ -39,8 +41,8 @@ export const agents: Agent[] = [
     title: "The Hull Inspector",
     chapter: "Ship's Engineer",
     description:
-      "Walks every repo once a day looking for known-vulnerable dependencies, merges the safe fixes on its own, and hands anything risky to a human instead of guessing.",
-    cadence: "Daily · 8am CT",
+      "Walks the repos once a day looking for known-vulnerable dependencies, lines up fixes, and leaves every merge to a human.",
+    cadence: "Daily",
     trigger: "scheduled",
     source: { kind: "cloudflare-worker", script: "security-agent" },
     reportsTo: "Chief of Staff",
@@ -50,57 +52,57 @@ export const agents: Agent[] = [
     title: "The Inbox Custodian",
     chapter: "Rope Technician",
     description:
-      "Triages a personal inbox every morning, archiving the noise and drafting a reply only when a real human is actually waiting on one.",
-    cadence: "Daily · 7am CT",
+      "Used to triage a personal inbox each morning. Stood down in October 2026.",
+    cadence: "Off duty",
     trigger: "scheduled",
-    source: { kind: "github-actions", repo: "burkeruder/burke-portfolio", workflow: "personal-mailbox-manager.yml", private: true },
-    reportsTo: "Chief of Staff",
+    offDuty: "retired",
   },
   {
     id: "calendar-cartographer",
     title: "The Calendar Cartographer",
     chapter: "Navigation Officer",
     description:
-      "Scans incoming email for dates buried in the fine print and quietly adds them to a shared calendar before anyone forgets.",
-    cadence: "Daily · 7am CT",
+      "Built to scan incoming email for dates buried in the fine print and add them to a shared calendar before anyone forgets.",
+    cadence: "Off duty for now",
     trigger: "scheduled",
-    source: { kind: "github-actions", repo: "burkeruder/burke-portfolio", workflow: "personal-mailbox-manager.yml", private: true },
+    offDuty: "paused",
   },
   {
     id: "site-keeper",
     title: "The Site Keeper",
     chapter: "Ship's Carpenter",
     description:
-      "Rebuilds and redeploys this very site on a standing schedule, so it never drifts too far out of date.",
-    cadence: "Monthly · 1st, 6am UTC",
+      "Once rebuilt this very site every month. Releases are now made by hand.",
+    cadence: "Off duty",
     trigger: "scheduled",
-    source: { kind: "github-actions", repo: "burkeruder/burkeruder-ai", workflow: "monthly-rebuild.yml" },
+    offDuty: "retired",
   },
   {
     id: "morning-digest",
     title: "The Weekly Digest",
     chapter: "Deep-Sea Documentarian",
     description:
-      "A weekly research briefing that reads Hacker News, GitHub, and the wider web so you don't have to, then reports back Sunday morning on what was actually worth knowing.",
-    cadence: "Weekly · Sunday 7am CT",
+      "A research briefing built to read Hacker News, GitHub, and the wider web so you don't have to.",
+    cadence: "Off duty for now",
     trigger: "scheduled",
+    offDuty: "paused",
   },
   {
     id: "sailing-master",
     title: "The Sailing Master",
     chapter: "Sailing Master",
     description:
-      "Reads the morning's readiness signal, checks the week's training budget against what's already logged, and charts the day's session onto the calendar before the crew is even awake.",
-    cadence: "Daily · ~9:30am CT",
+      "Charts the day's training session onto the calendar, when the plan has one.",
+    cadence: "Hourly by day",
     trigger: "scheduled",
-    source: { kind: "github-actions", repo: "burkeruder/burke-portfolio", workflow: "training-calendar-sync.yml", private: true },
+    source: { kind: "cloudflare-worker", script: "personal-cron" },
   },
   {
     id: "newsletter-desk",
     title: "The Newsletter Desk",
     chapter: "Ship's Cook",
     description:
-      "A public sign-up page and daily archive for a research newsletter, running quietly on its own slice of Cloudflare.",
+      "A public sign-up page and daily archive for a research newsletter.",
     cadence: "Planned",
     trigger: "concept",
   },

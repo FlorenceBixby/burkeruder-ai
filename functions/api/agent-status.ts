@@ -6,7 +6,7 @@ interface Env {
   CF_ACCOUNT_ID: string;
 }
 
-type Status = "ok" | "failing" | "deployed" | "unknown";
+type Status = "ok" | "failing" | "deployed" | "unknown" | NonNullable<Agent["offDuty"]>;
 
 interface StatusEntry {
   status: Status;
@@ -59,6 +59,7 @@ async function fetchWorkerDeployStatus(
 }
 
 async function resolveStatus(agent: Agent, env: Env): Promise<StatusEntry> {
+  if (agent.offDuty) return { status: agent.offDuty, lastRun: null };
   if (!agent.source) return { status: "unknown", lastRun: null };
   try {
     if (agent.source.kind === "github-actions") {

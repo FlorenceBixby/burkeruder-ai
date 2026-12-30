@@ -124,8 +124,10 @@ test("pages the API makes are locked down the same way", async () => {
 });
 
 test("agent cards link only to repositories a visitor can open", () => {
-  const linked = agents.map(repoLink).filter(Boolean);
-  assert.deepEqual([...new Set(linked)], ["https://github.com/burkeruder/burkeruder-ai"]);
+  const source = { kind: "github-actions", repo: "o/r", workflow: "w.yml" };
+  assert.equal(repoLink({ source }), "https://github.com/o/r");
+  assert.equal(repoLink({ source: { ...source, private: true } }), undefined);
+  assert.deepEqual(agents.map(repoLink).filter(Boolean), [], "no agent runs from a public repository today");
 });
 
 test("a book list that can't be loaded is told apart from an empty one", async (t) => {

@@ -2,7 +2,7 @@ import { motion } from "@/lib/motion";
 import { repoLink, type Agent } from "@/lib/agents";
 
 export interface AgentStatusEntry {
-  status: "ok" | "failing" | "deployed" | "unknown";
+  status: "ok" | "failing" | "deployed" | "unknown" | NonNullable<Agent["offDuty"]>;
   lastRun: string | null;
 }
 
@@ -11,6 +11,8 @@ const statusConfig: Record<AgentStatusEntry["status"], { label: string; color: s
   failing: { label: "Failing", color: "var(--red-zissou)" },
   deployed: { label: "Active", color: "var(--seafoam)" },
   unknown: { label: "Unknown", color: "var(--muted)" },
+  paused: { label: "Paused", color: "var(--muted)" },
+  retired: { label: "Retired", color: "var(--muted)" },
 };
 
 function formatRelative(iso: string): string {
@@ -38,8 +40,8 @@ function StatusPill({ agent, entry }: { agent: Agent; entry?: AgentStatusEntry }
     );
   }
 
-  const config = entry ? statusConfig[entry.status] : statusConfig.unknown;
-  const timeLabel = entry?.lastRun ? formatRelative(entry.lastRun) : null;
+  const config = statusConfig[agent.offDuty ?? entry?.status ?? "unknown"];
+  const timeLabel = !agent.offDuty && entry?.lastRun ? formatRelative(entry.lastRun) : null;
   const verb = agent.source?.kind === "cloudflare-worker" ? "Deployed" : agent.trigger === "event-driven" ? "Last triggered" : "Last run";
 
   return (
