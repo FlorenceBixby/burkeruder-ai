@@ -34,4 +34,6 @@ curl -sI https://reunion.burkeruder.ai/ | grep -i x-deploy-sha
 
 **Put a release back by hand:** the reunion page first, then the site, because the page calls the site's API. For the site, in the Cloudflare dashboard open Workers & Pages, then `burkeruder-ai`, Deployments, and choose "Rollback" on the deployment you want. For the reunion page, run `npx wrangler rollback --name reunion-gazette`. Then revert the commit on `main`, or the next release brings it back.
 
+**Only report what the content policy would block, instead of blocking it:** in `public/_headers`, rename the second `Content-Security-Policy` to `Content-Security-Policy-Report-Only` and merge; until that is live, roll the site back as above.
+
 **Pause releases:** set `RELEASES` to `off`.
