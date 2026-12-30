@@ -15,7 +15,7 @@
 //
 // Only the "live" and "put-back" commands use the Cloudflare key.
 
-import { readFileSync, realpathSync } from "node:fs";
+import { appendFileSync, readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { checkFolder, livePageProblems } from "./content-policy.mjs";
 
@@ -102,15 +102,18 @@ export function builtStamp(commit, read) {
   return stamp;
 }
 
-export function siteChecks(stamp, io = outside) {
+// `added` collects what a live page holds beyond the page we built and the policy stops. The
+// release isn't to blame for that, and the version before it would show the same.
+export function siteChecks(stamp, io = outside, read = readBuilt, added = new Set()) {
   const page = async (path, words) => {
     // Asked for as a page, the way a browser does: Cloudflare adds its analytics script only then.
     const res = await io.fetch(SITE + path, { headers: { Accept: "text/html" } });
     if (res.status !== 200) throw new Error(`answered ${res.status}`);
     const html = await res.text();
     checkPage(html, stamp, words);
-    const problems = livePageProblems(res.headers, html);
-    if (problems.length) throw new Error(problems.join("; "));
+    const own = livePageProblems(res.headers, read(path));
+    if (own.length) throw new Error(own.join("; "));
+    for (const problem of livePageProblems(res.headers, html)) added.add(`${path}: ${problem}`.replace(/\s+/g, " "));
   };
   return [
     ...PAGES.map(([path, words]) => [path, () => page(path, words)]),
@@ -125,6 +128,19 @@ export function siteChecks(stamp, io = outside) {
       }
     }],
   ];
+}
+
+// Says what was added and leaves "added=true" for the workflow, which then turns the run red and
+// keeps the release. Without a place to leave it this fails, and the workflow goes back.
+export function noteAdded(added, env = process.env) {
+  if (!added.size) return;
+  const message = [
+    "The release is good and stays live, but the live pages hold something our build doesn't, and the content policy stops it.",
+    "Look for a setting that adds it in the Cloudflare dashboard. It is:", ...added,
+  ].join("\n  ");
+  if (!env.GITHUB_OUTPUT) throw new Error(message);
+  appendFileSync(env.GITHUB_OUTPUT, "added=true\n");
+  console.error(message);
 }
 
 async function reunionStamp(io) {
@@ -252,7 +268,11 @@ const commands = {
     console.log("The built pages are stamped, have their headings and fit the content policy.");
   },
   "site-live": async () => console.log(await site.live(cloudflare())),
-  "site-check": async () => report(siteChecks(builtStamp(need("GITHUB_SHA"), readBuilt))),
+  "site-check": async () => {
+    const added = new Set();
+    await report(siteChecks(builtStamp(need("GITHUB_SHA"), readBuilt), outside, readBuilt, added));
+    noteAdded(added);
+  },
   "site-put-back": async () => console.log(await putBack(site, process.env.PREVIOUS_ID, cloudflare())),
   "reunion-needed": async () => console.log(`needed=${await reunionNeeded(need("PAGE_SHA"))}`),
   "reunion-live": async () => console.log(await reunion.live(cloudflare())),

@@ -58,12 +58,12 @@ export function pageHeaders(file) {
 export const parsePolicy = (value) =>
   Object.fromEntries(value.split(";").map((d) => d.trim().split(/\s+/)).filter(([name]) => name).map(([name, ...rest]) => [name, rest]));
 
-const onLoading = (values) => values.map(parsePolicy).find((p) => p["script-src"]);
+const NAMES = ["content-security-policy", "content-security-policy-report-only"];
+const policiesIn = (file) => pageHeaders(file).filter(([name]) => NAMES.includes(name.toLowerCase())).map(([, value]) => parsePolicy(value));
+const onLoading = (policies) => policies.find((p) => p["script-src"]);
 
 /** The policy on what pages may load, whether it blocks or only reports. */
-export function contentPolicy(file) {
-  return onLoading(pageHeaders(file).filter(([name]) => /^content-security-policy(-report-only)?$/i.test(name)).map(([, value]) => value));
-}
+export const contentPolicy = (file) => onLoading(policiesIn(file));
 
 /** Puts the hashes of the pages' inline scripts and styles where public/_headers asks for them. */
 export function fillPolicy(file, pages) {
@@ -99,48 +99,71 @@ function loads({ name, attrs, text }) {
 
 const SITE = "https://burkeruder.ai";
 
+// Where a policy may say it, the most exact first. A policy that says none of these allows everything.
+const RULES = {
+  "script-src": ["script-src-elem", "script-src"],
+  "style-src-elem": ["style-src-elem", "style-src"],
+  "onclick": ["script-src-attr", "script-src"],
+  "style": ["style-src-attr", "style-src"],
+};
+const rule = (policy, use) => [...(RULES[use] ?? [use]), "default-src"].map((d) => policy[d]).find(Boolean);
+
 /** Whether the policy lets a page load this address. */
 export function allows(policy, directive, address) {
-  const list = policy[directive] ?? policy["default-src"] ?? [];
+  const list = rule(policy, directive);
   const url = new URL(address, `${SITE}/`);
-  if (url.origin === SITE) return list.includes("'self'");
-  return list.includes(url.origin === "null" ? url.protocol : url.origin);
+  if (!list || list.includes(url.protocol)) return true;
+  if (url.origin === "null") return false;
+  return list.includes("*") || list.includes(url.origin === SITE ? "'self'" : url.origin);
 }
 
+// Whether it lets something written into the page itself run or apply. A hash or nonce switches 'unsafe-inline' off.
+function allowsInline(policy, use, text) {
+  const list = rule(policy, use);
+  if (!list || (text !== undefined && list.includes(hash(text)))) return true;
+  return list.includes("'unsafe-inline'") && !list.some((v) => /^'(sha\d+|nonce)-/.test(v));
+}
+
+/** What one policy would stop on one page. */
 function pageProblems(policy, html) {
   const problems = [];
   for (const e of elements(html)) {
     problems.push(...notListed(policy, loads(e)));
-    const list = policy[e.name === "script" ? "script-src" : "style-src-elem"] ?? [];
-    if (isInline(e) && !list.includes(hash(e.text))) problems.push(`the policy has no hash for the inline ${e.name} ${start(e.text)}`);
-    // Before such a script runs after a page change, Astro waits for a data: script, which the policy stops.
-    if (e.name === "script" && isInline(e) && e.attrs.type === "module") problems.push("an inline module script; keep it in a file of its own");
+    if (isInline(e)) {
+      if (!allowsInline(policy, e.name === "script" ? "script-src" : "style-src-elem", e.text)) problems.push(`the policy has no hash for the inline ${e.name} ${start(e.text)}`);
+      // Before such a script runs after a page change, Astro waits for a data: script.
+      if (e.name === "script" && e.attrs.type === "module" && !allows(policy, "script-src", "data:,")) problems.push("an inline module script; keep it in a file of its own");
+    }
+    if ("style" in e.attrs && !allowsInline(policy, "style")) problems.push(`style="…" on <${e.name}> can't apply`);
+    if (allowsInline(policy, "onclick")) continue;
     const handler = Object.keys(e.attrs).find((a) => /^on[a-z]+$/.test(a));
     if (handler) problems.push(`${handler}="…" on <${e.name}> can't run`);
     if (["href", "src", "action"].some((a) => /^\s*javascript:/i.test(e.attrs[a] ?? ""))) problems.push(`a javascript: address on <${e.name}> can't run`);
   }
-  return [...new Set(problems)];
+  return problems;
 }
 
 const notListed = (policy, found) =>
   found.filter(([directive, address]) => !allows(policy, directive, address)).map(([directive, address]) => `${directive} doesn't list ${address.slice(0, 100)}`);
 
-/** What the policy would stop on the built pages. `files` holds the .html and .css files. */
+// Browsers hold a page to every policy it comes with.
+const underAll = (policies, look) => [...new Set(policies.flatMap(look))];
+
+/** What the policies would stop on the built pages. `files` holds the .html and .css files. */
 export function policyProblems(file, files) {
-  const policy = contentPolicy(file);
-  if (!policy) return ["_headers: no policy on what the pages may load"];
+  const policies = policiesIn(file);
+  if (!onLoading(policies)) return ["_headers: no policy on what the pages may load"];
   const tooLong = pageHeaders(file).filter(([name, value]) => name.length + value.length + 4 > LONGEST_LINE).map(([name]) => `_headers: the ${name} line is too long`);
   return [...tooLong, ...Object.entries(files).flatMap(([path, content]) =>
-    (path.endsWith(".css") ? [...new Set(notListed(policy, cssLoads(content)))] : pageProblems(policy, content)).map((p) => `${path}: ${p}`))];
+    underAll(policies, (p) => (path.endsWith(".css") ? notListed(p, cssLoads(content)) : pageProblems(p, content))).map((problem) => `${path}: ${problem}`))];
 }
 
-/** What stops on a live page, from the headers it came with. A policy that only reports stops nothing. */
+/** What stops on a page that comes with these headers. A policy that only reports stops nothing. */
 export function livePageProblems(headers, html) {
   // Several policies arrive as one header, with commas between them.
-  const policy = (name) => onLoading((headers.get(name) ?? "").split(","));
-  const enforced = policy("content-security-policy");
-  if (enforced) return pageProblems(enforced, html);
-  return policy("content-security-policy-report-only") ? [] : ["came without the content policy"];
+  const [enforced, reported] = NAMES.map((name) => (headers.get(name) ?? "").split(",").map(parsePolicy));
+  const problems = underAll(enforced, (p) => pageProblems(p, html));
+  return onLoading([...enforced, ...reported]) ? problems : ["came without the content policy", ...problems];
 }
 
 /** Whether the pages hold a different number of inline scripts or styles than INLINE_COUNTS says. */

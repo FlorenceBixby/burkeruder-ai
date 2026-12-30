@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { renderActionPage, renderConfirmPage } from "../functions/_shared/action-page.ts";
 import { agents, repoLink } from "../src/lib/agents.ts";
 import { getReadBooks } from "../src/lib/books.ts";
-import { allows, contentPolicy, fillPolicy, inlineCountProblems, pageHeaders, parsePolicy, policyProblems } from "../scripts/content-policy.mjs";
+import { allows, contentPolicy, fillPolicy, inlineCountProblems, livePageProblems, pageHeaders, parsePolicy, policyProblems } from "../scripts/content-policy.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const headersFile = read("public/_headers");
@@ -76,6 +76,24 @@ test("the build's hashes cover the pages, and what the policy would stop is name
   assert.match(problems(page, "/*\n  X-Frame-Options: DENY\n")[0], /no policy/);
   // Named report-only it is still kept complete, so it can be switched either way.
   assert.deepEqual(problems(page, built.replace("Policy: default", "Policy-Report-Only: default")), []);
+});
+
+test("a live page is held to every policy it comes with", () => {
+  const page = '<script>go()</script><script src="/a.js"></script><p style="color:red">x</p><img src="/b.webp">';
+  const ours = pageHeaders(fillPolicy(headersFile, { "index.html": page })).filter(([name]) => name === "Content-Security-Policy").map(([, value]) => value).join(", ");
+  const stopped = (extra, html = page) => livePageProblems(new Headers({ "Content-Security-Policy": extra ? `${ours}, ${extra}` : ours }), html);
+  // These stop nothing on this page.
+  for (const extra of ["", "base-uri 'self'; frame-ancestors 'none'", "default-src * 'unsafe-inline'", "script-src https: 'unsafe-inline'", "connect-src 'none'", "upgrade-insecure-requests"]) {
+    assert.deepEqual(stopped(extra), [], extra);
+  }
+  for (const [extra, expected] of [
+    ["script-src 'none'", /inline script/], ["default-src 'none'", /inline script/], ["default-src 'self'", /inline script/],
+    ["script-src 'unsafe-inline'", /doesn't list \/a\.js/], ["script-src 'self' 'unsafe-inline' 'nonce-x'", /inline script/],
+    ["style-src 'self'", /style="…"/], ["style-src-attr 'none'", /style="…"/], ["img-src 'none'", /img-src doesn't list \/b\.webp/],
+  ]) {
+    assert.match(stopped(extra).join("\n"), expected, extra);
+  }
+  assert.match(stopped("base-uri 'self'", page + '<a onclick="go()">x</a>').join(), /onclick/);
 });
 
 test("a new inline script or style is noticed, and the message says where to allow it", () => {
