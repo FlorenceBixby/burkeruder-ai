@@ -264,10 +264,9 @@ export default function AdminPage() {
   const logData = data as LogItem[];
   const subData = data as SubItem[];
   const failingNames = (models ?? []).filter(isFailing).map((m) => (m.tool === "bio" ? "bio tool" : "photo check"));
-  const spendNames = (level: Level) => (spend ?? []).flatMap((e) => {
-    const when = [e.dayLevel === level && "today", e.monthLevel === level && "this month"].filter(Boolean).join(", ");
-    return when ? [`${SPEND_NAMES[e.service]} (${when})`] : [];
-  }).join(", ");
+  // Each service once, under its worst level. The counts under the list show day or month.
+  const worst = (e: Spend): Level => ([e.dayLevel, e.monthLevel].includes("full") ? "full" : e.dayLevel ?? e.monthLevel);
+  const spendNames = (level: Level) => (spend ?? []).filter((e) => worst(e) === level).map((e) => SPEND_NAMES[e.service]).join(", ");
   const spendWarning = [["Limit reached", spendNames("full")], ["Close to the limit", spendNames("warn")]]
     .filter(([, names]) => names).map(([what, names]) => `${what}: ${names}.`).join(" ");
   const dim: React.CSSProperties = busy ? { opacity: 0.45, cursor: "progress" } : {};
