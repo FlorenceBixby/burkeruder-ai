@@ -25,8 +25,10 @@ function formatRelative(iso: string): string {
 }
 
 function StatusPill({ agent, entry }: { agent: Agent; entry?: AgentStatusEntry }) {
-  const config = statusConfig[entry?.status ?? "unknown"];
-  const timeLabel = entry?.lastRun ? formatRelative(entry.lastRun) : null;
+  // An answer stored from an earlier release can hold words this page doesn't know.
+  const known = entry && Object.hasOwn(statusConfig, entry.status) ? entry : undefined;
+  const config = statusConfig[known?.status ?? "unknown"];
+  const timeLabel = known?.lastRun ? formatRelative(known.lastRun) : null;
 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "12px", marginTop: "8px", flexWrap: "wrap" }}>

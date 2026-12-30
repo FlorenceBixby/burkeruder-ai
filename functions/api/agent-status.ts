@@ -21,7 +21,7 @@ async function fetchWorkerDeployStatus(
 ): Promise<StatusEntry> {
   const res = await fetch(
     `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/services/${script}`,
-    { headers: { Authorization: `Bearer ${token}` } }
+    { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(5000) }
   );
   if (!res.ok) return { status: "unknown", lastRun: null };
 
