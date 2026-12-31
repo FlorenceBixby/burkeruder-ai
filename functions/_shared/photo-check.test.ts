@@ -20,7 +20,7 @@ interface Stored { customMetadata?: Record<string, string>; httpMetadata?: { con
 function setup(run: (model: string, input: Record<string, unknown>) => unknown) {
   const { d1, raw } = fakeD1(SCHEMA);
   const photos = new Map<string, Stored>();
-  const mails: Array<{ text: string; html: string }> = [];
+  const mails: Array<{ text: string; html: string; kind?: string }> = [];
   const asked: Array<{ model: string; input: Record<string, unknown> }> = [];
   const env = {
     DB: d1, ADMIN_TOKEN: "test-admin-token",
@@ -150,4 +150,16 @@ test("a listener that throws leaves every verdict as it is", async () => {
     const ai = { run: async () => reply } as unknown as Ai;
     assert.equal(await quiet(() => checkPhoto(ai, PNG, "png", listener)), verdict, JSON.stringify(reply));
   }
+});
+
+test("the captain's note says what kind of mail it is, and a note that isn't sent is logged", async (t) => {
+  const s = setup(() => says("no"));
+  const logged: string[] = [];
+  t.mock.method(console, "error", (line: unknown) => { logged.push(String(line)); });
+  assert.equal((await s.apply()).status, 200);
+  assert.equal(s.mails[0].kind, "crew-note");
+  assert.deepEqual(logged, []);
+  s.env.MAILER.fetch = async () => new Response("{}", { status: 429 });
+  assert.equal((await s.apply()).status, 200, "the application is kept either way");
+  assert.deepEqual(logged, ["A crew note was not sent (429)."]);
 });
