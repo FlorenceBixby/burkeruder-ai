@@ -1,4 +1,4 @@
-import { motion } from "@/lib/motion";
+import Loops from "@/components/Loops";
 
 const elements = [
   { emoji: "🐠", x: "8%", y: "20%", delay: 0, duration: 7, size: "1.8rem" },
@@ -13,9 +13,9 @@ const elements = [
 
 export default function FloatingElements() {
   return (
-    <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 1, overflow: "hidden" }}>
+    <Loops style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 1, overflow: "hidden" }}>
       {elements.map((el, i) => (
-        <motion.div
+        <div
           key={i}
           style={{
             position: "absolute",
@@ -24,22 +24,12 @@ export default function FloatingElements() {
             fontSize: el.size,
             opacity: 0.15,
             userSelect: "none",
-          }}
-          animate={{
-            y: [0, -18, 0],
-            rotate: [0, 5, -5, 0],
-            x: [0, 6, -4, 0],
-          }}
-          transition={{
-            duration: el.duration,
-            delay: el.delay,
-            repeat: Infinity,
-            ease: "easeInOut",
+            animation: `float-about ${el.duration}s ease-in-out ${el.delay}s infinite`,
           }}
         >
           {el.emoji}
-        </motion.div>
+        </div>
       ))}
-    </div>
+    </Loops>
   );
 }

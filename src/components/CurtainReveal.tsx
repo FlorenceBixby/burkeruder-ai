@@ -18,13 +18,19 @@ function curtainDue() {
 }
 const never = () => () => {};
 
+let gone = false;
+/** The timing of something that comes in as the curtain lifts. With no curtain, it is there at once. */
+export function afterCurtain<T extends object>(timing: T) {
+  return curtainDue() && !gone ? timing : { duration: 0 };
+}
+
 export default function CurtainReveal() {
   const first = useSyncExternalStore(never, curtainDue, () => false);
   const [done, setDone] = useState(false);
   const visible = first && !done;
 
   useEffect(() => {
-    const t = setTimeout(() => setDone(true), 1200);
+    const t = setTimeout(() => { gone = true; setDone(true); }, 1200);
     return () => clearTimeout(t);
   }, []);
 

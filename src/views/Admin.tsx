@@ -225,7 +225,7 @@ export default function AdminPage() {
   };
   const INPUT: React.CSSProperties = {
     width: "100%", padding: "9px 12px", fontFamily: "Courier New, monospace", fontSize: "0.85rem",
-    background: "#111", border: "2px solid #333", color: "#F5F0E8", outline: "none", boxSizing: "border-box",
+    background: "#111", border: "2px solid #333", color: "#F5F0E8", boxSizing: "border-box",
   };
 
   if (!authed) {
@@ -246,7 +246,7 @@ export default function AdminPage() {
             style={INPUT}
             placeholder="••••••••"
           />
-          {msg && <div style={{ marginTop: "12px", color: "#C0392B", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>{msg}</div>}
+          {msg && <div role="alert" style={{ marginTop: "12px", color: "#E8695A", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>{msg}</div>}
           <button
             onClick={() => load("crew", token)}
             disabled={loading}
@@ -303,16 +303,18 @@ export default function AdminPage() {
         </div>
 
         {/* Always this tall, so that what appears here moves no button. */}
-        <div style={{ marginBottom: "16px", fontFamily: "Courier New, monospace", fontSize: "0.7rem", lineHeight: 1.6 }}>
+        <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.7rem", lineHeight: 1.6 }}>
           <div data-slot="model-warning" aria-live="polite" style={{ minHeight: "3.2em", color: WARN, fontWeight: 700 }}>
             {failingNames.length > 0 ? `Failed model check: ${failingNames.join(", ")}. See under the list.` : ""}
           </div>
           <div data-slot="spend-warning" aria-live="polite" style={{ minHeight: "3.2em", color: WARN, fontWeight: 700 }}>
             {spendWarning}
           </div>
-          <div role="status" style={{ boxSizing: "border-box", minHeight: "calc(3.2em + 20px)", padding: "8px 12px", border: `2px solid ${msg ? "var(--seafoam)" : "transparent"}`, color: "var(--seafoam)" }}>
-            {msg}
-          </div>
+        </div>
+
+        {/* Always this tall, so that it moves no button. With something to say it follows the reader down the list. */}
+        <div role="status" style={{ position: msg ? "sticky" : "static", top: "73px", zIndex: 5, background: msg ? "var(--bg)" : "transparent", marginBottom: "16px", fontFamily: "Courier New, monospace", fontSize: "0.7rem", lineHeight: 1.6, boxSizing: "border-box", minHeight: "calc(3.2em + 20px)", padding: "8px 12px", border: `2px solid ${msg ? "var(--seafoam)" : "transparent"}`, color: "var(--seafoam-text)" }}>
+          {msg}
         </div>
 
         {loading && (
@@ -339,8 +341,8 @@ export default function AdminPage() {
                     )}
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "1.2rem", color: "var(--fg)" }}>{m.name}</div>
-                      <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--accent)", marginTop: "2px" }}>{m.role}</div>
-                      {m.photo_key && !m.photo_checked && <div style={{ fontSize: "0.75rem", color: "#C0392B", marginTop: "6px", fontWeight: 700 }}>This photo was not checked. Look at it before you approve.</div>}
+                      <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--accent-text)", marginTop: "2px" }}>{m.role}</div>
+                      {m.photo_key && !m.photo_checked && <div style={{ fontSize: "0.75rem", color: "var(--accent-text)", marginTop: "6px", fontWeight: 700 }}>This photo was not checked. Look at it before you approve.</div>}
                       {m.email && <div style={{ fontSize: "0.65rem", color: "var(--muted)", marginTop: "6px", fontFamily: "Courier New, monospace" }}>{m.email}</div>}
                       <CrewLinks member={m} />
                       {m.bio && <div style={{ fontSize: "0.75rem", color: "var(--muted)", marginTop: "8px", fontFamily: "Courier New, monospace", lineHeight: 1.6, maxWidth: "480px" }}>{m.bio}</div>}
@@ -378,7 +380,7 @@ export default function AdminPage() {
                         <div style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "1.2rem", color: "var(--fg)" }}>{m.name}</div>
                         {m.position && <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.55rem", color: "var(--muted)", letterSpacing: "0.1em" }}>#{m.position}</div>}
                       </div>
-                      <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--accent)", marginTop: "2px" }}>{m.role}</div>
+                      <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.15em", textTransform: "uppercase", color: "var(--accent-text)", marginTop: "2px" }}>{m.role}</div>
                       {m.email && <div style={{ fontSize: "0.65rem", color: "var(--muted)", marginTop: "6px", fontFamily: "Courier New, monospace" }}>{m.email}</div>}
                       {m.twitter && <div style={{ fontSize: "0.6rem", color: "var(--muted)", marginTop: "2px", fontFamily: "Courier New, monospace" }}>{m.twitter}</div>}
                     </div>
@@ -431,16 +433,16 @@ export default function AdminPage() {
               <div style={{ display: "grid", gap: "16px" }}>
                 <div style={{ display: "grid", gridTemplateColumns: "100px 1fr", gap: "12px" }}>
                   <div>
-                    <label style={LABEL} htmlFor="log-day">Day #</label>
+                    <label style={{ ...LABEL, color: "var(--muted)" }} htmlFor="log-day">Day #</label>
                     <input id="log-day" value={logDay} onChange={(e) => setLogDay(e.target.value)} style={INPUT} placeholder="42" type="number" />
                   </div>
                   <div>
-                    <label style={LABEL} htmlFor="log-title">Title</label>
+                    <label style={{ ...LABEL, color: "var(--muted)" }} htmlFor="log-title">Title</label>
                     <input id="log-title" value={logTitle} onChange={(e) => setLogTitle(e.target.value)} style={INPUT} placeholder="Something interesting happened…" />
                   </div>
                 </div>
                 <div>
-                  <label style={LABEL} htmlFor="log-body">Body</label>
+                  <label style={{ ...LABEL, color: "var(--muted)" }} htmlFor="log-body">Body</label>
                   <textarea id="log-body" value={logBody} onChange={(e) => setLogBody(e.target.value)} rows={5} style={{ ...INPUT, resize: "vertical", lineHeight: 1.7 }} placeholder="Field notes…" />
                 </div>
                 <button onClick={createLogEntry} aria-disabled={busy} style={{ padding: "10px 24px", background: "#C0392B", border: "none", color: "#F5F0E8", fontFamily: "Courier New, monospace", fontSize: "0.6rem", letterSpacing: "0.2em", textTransform: "uppercase", cursor: "pointer", alignSelf: "start", ...dim }}>
@@ -456,7 +458,7 @@ export default function AdminPage() {
                 <motion.div key={e.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ background: "var(--card-bg)", border: "2px solid var(--border)", padding: "20px 24px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px" }}>
                     <div>
-                      <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", color: "#C0392B", letterSpacing: "0.2em", marginBottom: "4px" }}>Day {e.day} · {e.published ? "Published" : "Draft"}</div>
+                      <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6rem", color: "var(--accent-text)", letterSpacing: "0.2em", marginBottom: "4px" }}>Day {e.day} · {e.published ? "Published" : "Draft"}</div>
                       <div style={{ fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "1rem", color: "var(--fg)" }}>{e.title}</div>
                     </div>
                     <div style={{ display: "flex", gap: "8px" }}>
@@ -489,7 +491,7 @@ export default function AdminPage() {
                     <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.85rem", color: "var(--fg)" }}>{s.name}</div>
                     <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.7rem", color: "var(--muted)" }}>{s.email}</div>
                   </div>
-                  <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.55rem", letterSpacing: "0.15em", textTransform: "uppercase", color: s.confirmed ? "var(--seafoam)" : "var(--accent)", padding: "4px 10px", border: `1px solid ${s.confirmed ? "var(--seafoam)" : "var(--accent)"}` }}>
+                  <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.55rem", letterSpacing: "0.15em", textTransform: "uppercase", color: s.confirmed ? "var(--seafoam-text)" : "var(--accent-text)", padding: "4px 10px", border: `1px solid ${s.confirmed ? "var(--seafoam)" : "var(--accent)"}` }}>
                     {s.confirmed ? "✓ Confirmed" : "⏳ Pending"}
                   </div>
                 </div>

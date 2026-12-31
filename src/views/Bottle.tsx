@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "@/lib/motion";
 import ChapterReveal from "@/components/ChapterReveal";
+import { loadList } from "@/lib/load-list";
 
 interface Bottle { id: string; message: string; author: string | null; created_at: string; }
 
@@ -13,8 +14,7 @@ export default function BottlePage() {
   const [revealed, setRevealed] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/bottle")
-      .then((r) => r.json())
+    loadList<Bottle>("/api/bottle")
       .then(setBottles)
       .catch(() => {});
   }, []);
@@ -72,7 +72,7 @@ export default function BottlePage() {
                     onChange={(e) => setMessage(e.target.value)}
                     maxLength={500}
                     placeholder="Write something worth finding…"
-                    style={{ width: "100%", padding: "12px 14px", fontFamily: "Courier New, monospace", fontSize: "0.85rem", background: "var(--bg)", border: "2px solid var(--border)", color: "var(--fg)", outline: "none", resize: "vertical", lineHeight: 1.7, boxSizing: "border-box" }}
+                    style={{ width: "100%", padding: "12px 14px", fontFamily: "Courier New, monospace", fontSize: "0.85rem", background: "var(--bg)", border: "2px solid var(--border)", color: "var(--fg)", resize: "vertical", lineHeight: 1.7, boxSizing: "border-box" }}
                   />
                 </div>
                 <div>
@@ -84,15 +84,20 @@ export default function BottlePage() {
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
                     placeholder="Anonymous, or your name"
-                    style={{ width: "100%", padding: "10px 14px", fontFamily: "Courier New, monospace", fontSize: "0.85rem", background: "var(--bg)", border: "2px solid var(--border)", color: "var(--fg)", outline: "none", boxSizing: "border-box" }}
+                    style={{ width: "100%", padding: "10px 14px", fontFamily: "Courier New, monospace", fontSize: "0.85rem", background: "var(--bg)", border: "2px solid var(--border)", color: "var(--fg)", boxSizing: "border-box" }}
                   />
                 </div>
 
                 {status === "error" && (
-                  <div style={{ padding: "10px 14px", border: "2px solid var(--accent)", color: "var(--accent-text)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>
+                  <div role="alert" style={{ padding: "10px 14px", border: "2px solid var(--accent)", color: "var(--accent-text)", fontFamily: "Courier New, monospace", fontSize: "0.7rem" }}>
                     {errorMsg}
                   </div>
                 )}
+
+                {/* Always here, so that what appears in it is announced. */}
+                <p role="status" className="visually-hidden">
+                  {status === "success" ? "Message cast into the deep. The captain will review it." : ""}
+                </p>
 
                 {status === "success" ? (
                   <div style={{ padding: "14px", border: "2px solid var(--seafoam)", color: "var(--seafoam-text)", fontFamily: "Courier New, monospace", fontSize: "0.7rem", letterSpacing: "0.1em", textAlign: "center" }}>
@@ -124,12 +129,13 @@ export default function BottlePage() {
                     viewport={{ once: true }}
                     transition={{ delay: i * 0.05, duration: 0.5 }}
                     onClick={() => setRevealed(revealed === b.id ? null : b.id)}
-                    style={{ background: "var(--card-bg)", border: "2px solid var(--border)", padding: "20px 24px", cursor: "pointer", position: "relative", overflow: "hidden" }}
+                    style={{ background: "var(--card-bg)", border: "2px solid var(--border)", padding: "20px 24px", cursor: "pointer", position: "relative", overflow: "hidden", touchAction: "manipulation" }}
                   >
                     <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "3px", background: "#C0392B", opacity: 0.6 }} />
-                    <div style={{ fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "8px" }}>
+                    {/* The keyboard's way in: its click reaches the card, which opens or closes. */}
+                    <button type="button" aria-expanded={revealed === b.id} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "Courier New, monospace", fontSize: "0.6875rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "8px" }}>
                       Bottle #{String(i + 1).padStart(3, "0")} · {b.author ? `Signed — ${b.author}` : "Anonymous"}
-                    </div>
+                    </button>
                     <AnimatePresence initial={false}>
                       {revealed === b.id ? (
                         <motion.p

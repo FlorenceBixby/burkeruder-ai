@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "@/lib/motion";
 import ChapterReveal from "@/components/ChapterReveal";
+import { loadList } from "@/lib/load-list";
 
 interface LogEntry {
   id: string;
@@ -13,12 +14,13 @@ interface LogEntry {
 export default function LogPage() {
   const [entries, setEntries] = useState<LogEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    fetch("/api/log")
-      .then((r) => r.json())
-      .then((d) => { setEntries(d); setLoading(false); })
-      .catch(() => setLoading(false));
+    loadList<LogEntry>("/api/log")
+      .then(setEntries)
+      .catch(() => setFailed(true))
+      .finally(() => setLoading(false));
   }, []);
 
   return (
@@ -40,6 +42,12 @@ export default function LogPage() {
           {loading ? (
             <div style={{ textAlign: "center", padding: "60px 0", fontFamily: "Courier New, monospace", fontSize: "0.7rem", letterSpacing: "0.2em", color: "var(--muted)", textTransform: "uppercase" }}>
               Retrieving the log…
+            </div>
+          ) : failed ? (
+            <div style={{ textAlign: "center", padding: "60px 0" }}>
+              <p role="alert" style={{ fontFamily: "Georgia, serif", fontStyle: "italic", color: "var(--muted)", fontSize: "1.1rem" }}>
+                The log couldn't be loaded. Please try again later.
+              </p>
             </div>
           ) : entries.length === 0 ? (
             <div style={{ textAlign: "center", padding: "60px 0" }}>

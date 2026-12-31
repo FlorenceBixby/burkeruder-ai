@@ -5,7 +5,9 @@ import ChapterReveal from "@/components/ChapterReveal";
 import SocialLinks from "@/components/SocialLinks";
 import FloatingElements from "@/components/FloatingElements";
 import JaguarShark from "@/components/JaguarShark";
+import { afterCurtain } from "@/components/CurtainReveal";
 import WeatherDispatch from "@/components/WeatherDispatch";
+import Loops from "@/components/Loops";
 
 const roles = [
   "Curious Tinkerer",
@@ -30,7 +32,7 @@ export default function Home() {
         position: "relative",
       }}>
         {/* Top marquee */}
-        <div style={{ overflow: "hidden", width: "100%", position: "absolute", top: "70px", borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)", padding: "6px 0", background: "var(--card-bg)" }}>
+        <Loops style={{ overflow: "hidden", width: "100%", position: "absolute", top: "70px", borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)", padding: "6px 0", background: "var(--card-bg)" }}>
           <div className="marquee-track" style={{ gap: "48px" }}>
             {Array(8).fill(null).map((_, i) => (
               <span key={i} style={{ fontSize: "0.6875rem", letterSpacing: "0.25em", textTransform: "uppercase", color: "var(--muted)", paddingRight: "48px" }}>
@@ -38,7 +40,7 @@ export default function Home() {
               </span>
             ))}
           </div>
-        </div>
+        </Loops>
 
         {/* Inner layout — single col mobile, two col desktop */}
         <div className="hero-layout" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
@@ -48,7 +50,7 @@ export default function Home() {
             <motion.div
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.6, duration: 0.5 }}
+              transition={afterCurtain({ delay: 1.6, duration: 0.5 })}
             >
               <span className="chapter-label">Chapter One</span>
             </motion.div>
@@ -57,7 +59,7 @@ export default function Home() {
               className="chapter-title hero-title"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.8, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              transition={afterCurtain({ delay: 1.8, duration: 0.7, ease: [0.22, 1, 0.36, 1] as const })}
               style={{ marginTop: "20px", maxWidth: "560px" }}
             >
               The Curious Case of Burke Ruder
@@ -66,7 +68,7 @@ export default function Home() {
             <motion.p
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 2.1, duration: 0.6 }}
+              transition={afterCurtain({ delay: 2.1, duration: 0.6 })}
               style={{ marginTop: "16px", fontSize: "1rem", color: "var(--muted)", letterSpacing: "0.05em" }}
             >
               <Typewriter texts={roles} />
@@ -76,11 +78,11 @@ export default function Home() {
             <motion.div
               className="hero-scroll-cue"
               initial={{ opacity: 0 }}
-              animate={{ opacity: 1, y: [0, 8, 0] }}
-              transition={{ delay: 3, duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 3, duration: 1.5, ease: "easeInOut" }}
               style={{ marginTop: "48px", color: "var(--muted)", fontSize: "0.7rem", letterSpacing: "0.2em", textTransform: "uppercase" }}
             >
-              ↓ Turn the page ↓
+              <Loops style={{ animation: "nudge 1.5s ease-in-out 3s infinite" }}>↓ Turn the page ↓</Loops>
             </motion.div>
           </div>
 
@@ -89,7 +91,7 @@ export default function Home() {
             className="hero-avatar-wrap"
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 2.3, duration: 0.6, type: "spring", stiffness: 200 }}
+            transition={afterCurtain({ delay: 2.3, duration: 0.6, type: "spring" as const, stiffness: 200 })}
             style={{ marginTop: "56px" }}
           >
             <Avatar />

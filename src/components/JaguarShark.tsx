@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { motion, useInView, reducedMotion } from "@/lib/motion";
+import { motion, useInView } from "@/lib/motion";
+import { useInSight } from "@/components/Loops";
 
 export default function JaguarShark() {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
   const [sharkStarted, setSharkStarted] = useState(false);
+  const inSight = useInSight(ref);
 
   useEffect(() => {
     if (isInView) {
@@ -16,6 +18,7 @@ export default function JaguarShark() {
   return (
     <section
       ref={ref}
+      data-paused={inSight ? undefined : ""}
       style={{
         background: "#060d14",
         padding: "clamp(80px, 10vw, 130px) 24px clamp(90px, 10vw, 140px)",
@@ -176,17 +179,8 @@ export default function JaguarShark() {
 
           {/* The shark — fills the porthole, swims through center */}
           {sharkStarted && (
-            <motion.div
-              initial={{ x: "105%" }}
-              animate={{
-                // Without motion the shark waits in the middle of the porthole.
-                x: reducedMotion ? "-29%" : "-105%",
-                y: [0, -20, 6, -12, 8, 0],
-              }}
-              transition={{
-                x: { duration: 14, ease: "linear", repeat: Infinity, repeatDelay: 7 },
-                y: { duration: 3.2, ease: "easeInOut", repeat: Infinity, repeatType: "mirror" },
-              }}
+            <div
+              className="shark-swim"
               style={{
                 position: "absolute",
                 top: "50%",
@@ -195,8 +189,10 @@ export default function JaguarShark() {
                 left: 0,
               }}
             >
-              <SharkSVG />
-            </motion.div>
+              <div className="shark-bob">
+                <SharkSVG />
+              </div>
+            </div>
           )}
         </div>
       </motion.div>
@@ -266,6 +262,8 @@ function SharkSVG() {
 
   return (
     <svg
+      role="img"
+      aria-label="The Jaguar Shark"
       viewBox="0 0 580 200"
       xmlns="http://www.w3.org/2000/svg"
       style={{ width: "100%", overflow: "visible" }}

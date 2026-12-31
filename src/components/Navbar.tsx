@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "@/lib/motion";
 import { useTheme } from "./ThemeProvider";
+import { afterCurtain } from "./CurtainReveal";
 
 function ThemeToggle() {
   const { theme, toggle } = useTheme();
@@ -54,13 +55,25 @@ const trim = (p: string) => p.replace(/(.)\/$/, "$1");
 export default function Navbar({ pathname: current }: { pathname: string }) {
   const pathname = trim(current);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMenuOpen(false);
+      menuButton.current?.focus();
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [menuOpen]);
 
   return (
     <>
       <motion.nav
         initial={{ y: -60, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6, delay: 1.4, ease: "easeOut" }}
+        transition={afterCurtain({ duration: 0.6, delay: 1.4, ease: "easeOut" as const })}
         style={{
           position: "fixed",
           top: 0,
@@ -93,7 +106,7 @@ export default function Navbar({ pathname: current }: { pathname: string }) {
         {/* Desktop links */}
         <div className="nav-links-desktop" style={{ display: "flex", alignItems: "center", gap: "28px" }}>
           {links.map(({ href, label }) => (
-            <a key={href} href={href} style={{ textDecoration: "none" }}>
+            <a key={href} href={href} aria-current={trim(href) === pathname ? "page" : undefined} style={{ textDecoration: "none" }}>
               <span style={{
                 fontSize: "0.72rem",
                 letterSpacing: "0.18em",
@@ -116,8 +129,10 @@ export default function Navbar({ pathname: current }: { pathname: string }) {
         <div className="nav-mobile-controls" style={{ display: "none", alignItems: "center", gap: "12px" }}>
           <ThemeToggle />
           <button
+            ref={menuButton}
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label="Toggle menu"
+            aria-expanded={menuOpen}
             style={{
               background: "none",
               border: "2px solid var(--border)",
@@ -165,6 +180,7 @@ export default function Navbar({ pathname: current }: { pathname: string }) {
               <a
                 key={href}
                 href={href}
+                aria-current={trim(href) === pathname ? "page" : undefined}
                 onClick={() => setMenuOpen(false)}
                 style={{ textDecoration: "none" }}
               >
